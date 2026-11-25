@@ -4,8 +4,8 @@ import Link from "next/link";
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto bg-white rounded-lg shadow p-8">
+    <div className="min-h-screen bg-[var(--plazo-paper)] py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-3xl mx-auto plazo-surface plazo-surface-lg p-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">
           Syarat &amp; Ketentuan
         </h1>
@@ -88,7 +88,7 @@ export default function TermsPage() {
         <div className="mt-10 pt-6 border-t border-gray-200">
           <Link
             href="/"
-            className="text-blue-600 hover:text-blue-800 font-medium transition-colors"
+            className="text-brand hover:opacity-80 font-medium transition-colors"
           >
             &larr; Kembali ke Beranda
           </Link>

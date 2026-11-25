@@ -39,7 +39,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
     !showBestSellerBadge && (service.averageRating ?? 0) >= 4.5;
 
   return (
-    <div className="group overflow-hidden rounded-xl border border-gray-200 bg-white transition-shadow hover:shadow-lg">
+    <div className="plazo-surface plazo-lift group overflow-hidden">
       <a href={serviceUrl} className="block">
         <div className="relative aspect-video overflow-hidden bg-gray-100">
           {service.thumbnail || service.gallery?.[0] ? (
@@ -91,7 +91,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
             <a
               href={storeUrl}
               rel="nofollow"
-              className="flex items-center gap-1 text-xs text-gray-500 hover:text-blue-600 transition-colors truncate"
+              className="flex items-center gap-1 text-xs text-gray-500 hover:text-[var(--color-primary)] transition-colors truncate"
               onClick={(e) => e.stopPropagation()}
             >
               <Store className="h-3 w-3 shrink-0" />
@@ -130,7 +130,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
 
         <div className="mt-2 flex items-baseline gap-1">
           <span className="text-xs text-gray-500">Mulai</span>
-          <span className="text-base font-bold text-blue-600">
+          <span className="text-base font-bold text-[var(--color-primary)]">
             {formatPrice(lowestPackage?.price ?? service.basePrice)}
           </span>
         </div>

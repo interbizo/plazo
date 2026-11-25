@@ -9,7 +9,6 @@ import {
   Boxes,
   Building2,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Coffee,
@@ -99,6 +98,9 @@ const getIcon = (name: string) => iconMap[name as keyof typeof iconMap] || Spark
 const formatPlanPrice = (price: number, currency = "IDR") => price === 0 ? "Gratis" : new Intl.NumberFormat("id-ID", { style: "currency", currency, maximumFractionDigits: 0 }).format(price);
 const getPlanFeatures = (features: unknown) => Array.isArray(features) ? features.filter((feature): feature is string => typeof feature === "string") : [];
 const getInitials = (name: string) => name.split(" ").filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+// Bento span untuk kartu benefit: kartu pertama lebih besar sebagai penanda visual.
+const benefitBentoSpans = ["md:col-span-4", "md:col-span-2", "md:col-span-3", "md:col-span-3"];
+const getBenefitSpan = (index: number) => benefitBentoSpans[index] || "md:col-span-2";
 const getSectionCopy = (items: Array<{ sectionEyebrow?: string; sectionHeading?: string; sectionDescription?: string }>, key: keyof typeof defaultSectionCopies): LandingSectionCopy => {
   const copy = items[0];
   const fallback = defaultSectionCopies[key];
@@ -111,18 +113,17 @@ const getSectionCopy = (items: Array<{ sectionEyebrow?: string; sectionHeading?:
 
 function StorePreview() {
   return (
-    <div className="plazo-preview border border-slate-300 bg-white p-3 sm:p-5">
-      <div className="border border-slate-200 bg-slate-50">
-        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
-          <div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center bg-[var(--color-primary)] text-white"><Store className="h-4 w-4" /></span><div><p className="text-sm font-bold">Nara Studio</p><p className="text-[11px] text-slate-500">nama-bisnis.plazo.id</p></div></div>
-          <span className="border border-[rgb(var(--color-primary-rgb)/0.22)] bg-[rgb(var(--color-primary-rgb)/0.08)] px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-primary)]">Toko aktif</span>
-        </div>
-        <div className="grid gap-3 p-4 sm:grid-cols-[1.25fr_0.75fr]">
-          <div className="bg-[var(--color-primary)] p-5 text-white"><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/80">Tampilan toko</p><h2 className="mt-5 max-w-xs text-3xl font-semibold leading-tight tracking-[-0.045em]">Penawaran yang mudah dibaca pelanggan.</h2><div className="mt-8 flex items-center gap-2 text-xs text-slate-300"><Globe2 className="h-4 w-4 text-[rgb(var(--color-primary-rgb)/0.85)]" /> nama-bisnis.plazo.id</div></div>
-          <div className="space-y-3"><div className="border border-slate-200 bg-white p-4"><div className="flex items-center justify-between text-xs font-bold"><span>Katalog</span><Boxes className="h-4 w-4 text-[var(--color-primary)]" /></div><div className="mt-4 h-2 w-4/5 bg-slate-200" /><div className="mt-2 h-2 w-3/5 bg-slate-100" /></div><div className="plazo-preview-message p-4"><div className="flex items-center justify-between text-xs font-bold text-slate-950"><span>Pesan baru</span><MessageCircle className="h-4 w-4 text-[var(--color-primary)]" /></div><p className="mt-3 text-sm font-semibold text-slate-950">Boleh konsultasi dulu?</p></div></div>
-        </div>
-        <div className="grid grid-cols-3 border-t border-slate-200 bg-white text-center text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500"><span className="border-r border-slate-200 px-2 py-3 text-[var(--color-primary)]">01 Toko</span><span className="border-r border-slate-200 px-2 py-3">02 Katalog</span><span className="px-2 py-3">03 Chat</span></div>
+    <div className="plazo-preview plazo-surface plazo-surface-lg overflow-hidden">
+      <div className="plazo-awning" aria-hidden="true" />
+      <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
+        <div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-[10px] rounded-bl-[4px] bg-[var(--color-primary)] text-white"><Store className="h-4 w-4" /></span><div><p className="text-sm font-bold">Nara Studio</p><p className="text-[11px] text-slate-500">nama-bisnis.plazo.id</p></div></div>
+        <span className="plazo-badge">Toko aktif</span>
       </div>
+      <div className="grid gap-3 p-4 sm:grid-cols-[1.25fr_0.75fr]">
+        <div className="rounded-2xl bg-[var(--color-primary)] p-5 text-white"><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/80">Tampilan toko</p><h2 className="mt-5 max-w-xs text-3xl font-semibold leading-tight tracking-[-0.045em]">Penawaran yang mudah dibaca pelanggan.</h2><div className="mt-8 flex items-center gap-2 text-xs text-white/75"><Globe2 className="h-4 w-4" /> nama-bisnis.plazo.id</div></div>
+        <div className="space-y-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-center justify-between text-xs font-bold"><span>Katalog</span><Boxes className="h-4 w-4 text-[var(--color-primary)]" /></div><div className="mt-4 h-2 w-4/5 rounded-full bg-slate-200" /><div className="mt-2 h-2 w-3/5 rounded-full bg-slate-100" /></div><div className="plazo-preview-message rounded-2xl rounded-bl-[4px] p-4"><div className="flex items-center justify-between text-xs font-bold text-slate-950"><span>Pesan baru</span><MessageCircle className="h-4 w-4 text-[var(--color-primary)]" /></div><p className="mt-3 text-sm font-semibold text-slate-950">Boleh konsultasi dulu?</p></div></div>
+      </div>
+      <div className="grid grid-cols-3 border-t border-slate-200 bg-white text-center text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500"><span className="border-r border-slate-200 px-2 py-3 text-[var(--color-primary)]">01 Toko</span><span className="border-r border-slate-200 px-2 py-3">02 Katalog</span><span className="px-2 py-3">03 Chat</span></div>
     </div>
   );
 }
@@ -143,10 +144,10 @@ function HeroBanner({ banners }: { banners: CmsBanner[] }) {
   const goTo = (index: number) => setCurrentIndex((index + banners.length) % banners.length);
 
   return (
-    <article className="relative min-h-[25rem] overflow-hidden border border-[rgb(var(--color-primary-rgb)/0.22)] bg-slate-950 text-white shadow-[10px_10px_0_0_rgb(var(--color-primary-rgb)/0.18)]">
+    <article className="relative min-h-[25rem] overflow-hidden rounded-3xl border border-[rgb(var(--color-primary-rgb)/0.22)] bg-slate-950 text-white shadow-[var(--plazo-shadow-lg)]">
       {banner.imageUrl && <Image key={banner.id} src={banner.imageUrl} alt={banner.title || "Banner Plazo"} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />}
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(15_23_42/0.78),rgb(15_23_42/0.30),transparent)]" />
-      <div className="relative z-10 flex min-h-[25rem] max-w-md flex-col justify-end p-7 sm:p-10"><p className="text-xs font-bold uppercase tracking-[0.18em] text-white/80">Info dari Plazo</p><h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.05em] sm:text-4xl">{banner.title}</h2>{banner.subtitle && <p className="mt-4 leading-7 text-white/85">{banner.subtitle}</p>}{banner.buttonText && banner.buttonUrl && <Link href={banner.buttonUrl} rel={getExternalLinkRel(banner.buttonUrl)} className="mt-7 inline-flex w-fit min-h-11 items-center gap-2 rounded-lg bg-white px-5 text-sm font-bold text-[var(--color-primary)] transition hover:-translate-y-0.5 hover:bg-white/90">{banner.buttonText}<ArrowRight className="h-4 w-4" /></Link>}</div>
+      <div className="relative z-10 flex min-h-[25rem] max-w-md flex-col justify-end p-7 sm:p-10"><p className="text-xs font-bold uppercase tracking-[0.18em] text-white/80">Info dari Plazo</p><h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.05em] sm:text-4xl">{banner.title}</h2>{banner.subtitle && <p className="mt-4 leading-7 text-white/85">{banner.subtitle}</p>}{banner.buttonText && banner.buttonUrl && <Link href={banner.buttonUrl} rel={getExternalLinkRel(banner.buttonUrl)} className="plazo-btn plazo-btn--ghost mt-7 w-fit border-transparent bg-white text-[var(--color-primary)] hover:border-transparent hover:text-[var(--color-primary)]">{banner.buttonText}<ArrowRight className="h-4 w-4" /></Link>}</div>
       {banners.length > 1 && <>
         <button type="button" aria-label="Banner sebelumnya" onClick={() => goTo(currentIndex - 1)} className="absolute left-4 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-slate-950/40 text-white backdrop-blur transition hover:bg-slate-950/70 sm:left-5"><ChevronLeft className="h-5 w-5" /></button>
         <button type="button" aria-label="Banner berikutnya" onClick={() => goTo(currentIndex + 1)} className="absolute right-4 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-slate-950/40 text-white backdrop-blur transition hover:bg-slate-950/70 sm:right-5"><ChevronRight className="h-5 w-5" /></button>
@@ -249,8 +250,10 @@ export default function LandingPage() {
               <h1 className="mt-7 max-w-2xl text-5xl font-semibold leading-[0.98] tracking-[-0.065em] text-slate-950 sm:text-6xl lg:text-7xl">{content.hero.title}<br />{content.hero.titleAccent}</h1>
               <p className="mt-7 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">{content.hero.description}</p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <Link href="/register?role=SELLER" className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 text-sm font-bold text-white shadow-[0_14px_28px_rgb(var(--color-primary-rgb)/0.22)] transition hover:-translate-y-0.5"><span>Buat toko gratis</span><ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></Link>
-                <Link href="/#cara-kerja" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 text-sm font-bold text-slate-800 transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]">Lihat alurnya</Link>
+                <Link href="/register?role=SELLER" className="plazo-btn plazo-btn--primary group">
+                  <span>Buat toko gratis</span><ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                </Link>
+                <Link href="/#cara-kerja" className="plazo-btn plazo-btn--ghost">Lihat alurnya</Link>
               </div>
               <div className="mt-8 flex items-center gap-3 text-sm font-medium text-slate-500"><ShieldCheck className="h-4 w-4 text-[var(--color-primary)]" /> Mulai untuk produk, jasa, maupun bisnis kreatif.</div>
             </div>
@@ -273,8 +276,22 @@ export default function LandingPage() {
       <section id="benefit" className="scroll-mt-24 bg-white">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28">
           <div data-plazo-reveal className="plazo-scroll-reveal grid gap-8 border-b border-slate-200 pb-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">{benefitCopy.eyebrow}</p><div><h2 className="max-w-3xl text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">{benefitCopy.title}</h2><p className="mt-4 max-w-2xl leading-7 text-slate-600">{benefitCopy.description}</p></div></div>
-          <div data-plazo-reveal className="plazo-scroll-reveal plazo-scroll-delay-1 grid divide-y divide-slate-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-            {content.benefits.map((benefit) => { const Icon = getIcon(benefit.icon); return <article key={benefit.id || benefit.title} className="py-8 transition duration-300 hover:-translate-y-1 sm:px-8 sm:first:pl-0 sm:even:pr-0"><div className={"plazo-icon-orb grid h-16 w-16 place-items-center " + (toneClasses[benefit.tone] || toneClasses.blue)}><Icon className="h-7 w-7" /></div><p className="mt-8 text-xs font-bold uppercase tracking-[0.15em] text-slate-400">{benefit.label}</p><h3 className="mt-3 text-xl font-semibold tracking-[-0.03em]">{benefit.title}</h3><p className="mt-3 max-w-sm text-sm leading-6 text-slate-600">{benefit.description}</p></article>; })}
+          <div data-plazo-reveal className="plazo-scroll-reveal plazo-scroll-delay-1 grid gap-4 md:grid-cols-6">
+            {content.benefits.map((benefit, index) => {
+              const Icon = getIcon(benefit.icon);
+              const featured = index === 0;
+              const tinted = index === 1;
+              const cardClass = "plazo-surface plazo-lift flex flex-col gap-4 " + getBenefitSpan(index) +
+                (featured ? " plazo-surface-lg bg-[var(--color-primary)] p-9 text-white" : tinted ? " bg-[rgb(var(--color-accent-rgb)/0.14)] p-7" : " p-7");
+              return (
+                <article key={benefit.id || benefit.title} className={cardClass}>
+                  <div className={"grid h-14 w-14 place-items-center " + (featured ? "plazo-icon-orb-dark rounded-2xl border border-white/25 bg-white/10 text-white" : "plazo-icon-orb rounded-2xl " + (toneClasses[benefit.tone] || toneClasses.blue))}><Icon className="h-6 w-6" /></div>
+                  <p className={"text-xs font-bold uppercase tracking-[0.15em] " + (featured ? "text-white/75" : "text-slate-400")}>{benefit.label}</p>
+                  <h3 className={"text-xl font-semibold tracking-[-0.03em] " + (featured ? "text-2xl text-white" : "")}>{benefit.title}</h3>
+                  <p className={"mt-auto text-sm leading-6 " + (featured ? "text-white/80" : "text-slate-600")}>{benefit.description}</p>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -282,7 +299,22 @@ export default function LandingPage() {
 
       <section id="cara-kerja" className="scroll-mt-24 bg-[var(--color-primary)] text-white">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28">
-          <div data-plazo-reveal className="plazo-scroll-reveal grid gap-12 lg:grid-cols-[0.72fr_1.28fr]"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-white/80">{stepsCopy.eyebrow}</p><h2 className="mt-5 text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">{stepsCopy.title}</h2><p className="mt-5 max-w-md leading-7 text-white/80">{stepsCopy.description}</p></div><ol className="border-t border-white/15">{content.steps.map((step, index) => { const Icon = getIcon(step.icon); return <li key={step.id || step.title} className="grid gap-4 border-b border-white/15 py-6 sm:grid-cols-[3rem_1fr_auto] sm:items-start"><span className="text-sm font-bold text-white/80">0{index + 1}</span><div><h3 className="text-xl font-semibold">{step.title}</h3><p className="mt-2 max-w-xl text-sm leading-6 text-white/80">{step.description}</p></div><Icon className="h-7 w-7 text-white/80" /></li>; })}</ol></div>
+          <div data-plazo-reveal className="plazo-scroll-reveal">
+            <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-[0.18em] text-white/80">{stepsCopy.eyebrow}</p><h2 className="mt-5 text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">{stepsCopy.title}</h2><p className="mt-5 leading-7 text-white/80">{stepsCopy.description}</p></div>
+            <ol className="mt-14 grid gap-12 sm:grid-cols-3 sm:gap-8">
+              {content.steps.map((step, index) => {
+                const Icon = getIcon(step.icon);
+                return (
+                  <li key={step.id || step.title} className="relative">
+                    {index < content.steps.length - 1 && <span aria-hidden="true" className="plazo-step-connector absolute left-[52px] right-[-2rem] top-[21px] hidden sm:block" />}
+                    <span className="plazo-step-marker relative z-10">{index + 1}</span>
+                    <h3 className="mt-6 flex items-center gap-2 text-xl font-semibold"><Icon className="h-5 w-5 text-white/80" />{step.title}</h3>
+                    <p className="mt-2 max-w-sm text-sm leading-6 text-white/80">{step.description}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
       </section>
 
@@ -290,24 +322,40 @@ export default function LandingPage() {
       <section id="keunggulan" className="scroll-mt-24 bg-[rgb(var(--color-primary-rgb)/0.08)]">
         <div data-plazo-reveal className="plazo-scroll-reveal mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:px-10 lg:py-28">
           <div className="border-l-2 border-[var(--color-primary)] pl-6"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">{advantagesCopy.eyebrow}</p><h2 className="mt-5 text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">{advantagesCopy.title}</h2><p className="mt-5 max-w-md leading-7 text-slate-600">{advantagesCopy.description}</p></div>
-          <div className="plazo-glass p-2 shadow-[8px_8px_0_0_rgb(var(--color-primary-rgb)/0.18)]"><div className="divide-y divide-slate-200">{content.advantages.map((advantage, index) => <article key={advantage.id || advantage.title} className="grid gap-4 p-5 sm:grid-cols-[2rem_1fr]"><span className="text-sm font-bold text-[var(--color-primary)]">{String(index + 1).padStart(2, "0")}</span><div><h3 className="font-semibold tracking-[-0.02em]">{advantage.title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{advantage.description}</p></div></article>)}</div></div>
+          <div className="plazo-surface plazo-surface-lg p-2"><div className="divide-y divide-slate-200">{content.advantages.map((advantage, index) => <article key={advantage.id || advantage.title} className="grid gap-4 p-5 sm:grid-cols-[2rem_1fr]"><span className="grid h-8 w-8 place-items-center rounded-full bg-[rgb(var(--color-primary-rgb)/0.12)] text-sm font-bold text-[var(--color-primary)]">{String(index + 1).padStart(2, "0")}</span><div><h3 className="font-semibold tracking-[-0.02em]">{advantage.title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{advantage.description}</p></div></article>)}</div></div>
         </div>
       </section>
 
       <section id="harga" className="scroll-mt-24 border-y border-slate-200 bg-white">
         <div data-plazo-reveal className="plazo-scroll-reveal mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28">
           <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">Harga</p><h2 className="mt-5 text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">Pilih ruang tumbuh yang sesuai dengan bisnis Anda.</h2><p className="mt-5 leading-7 text-slate-600">Mulai gratis, lalu tingkatkan saat kebutuhan toko Anda berkembang.</p></div>
-          <div className="mt-12 grid gap-4 lg:grid-cols-3">{content.plans.map((plan) => { const features = getPlanFeatures(plan.features); const isFeatured = Boolean(plan.badge); return <article key={plan.id || plan.plan || plan.name} className={"relative flex flex-col border p-6 " + (isFeatured ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white shadow-[10px_10px_0_0_rgb(var(--color-primary-rgb)/0.18)]" : "border-slate-200 bg-white")}>{plan.badge && <span className="absolute left-6 top-0 -translate-y-1/2 border border-white/20 bg-blue-950 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white shadow-[0_8px_18px_rgb(15_23_42/0.3)]">{plan.badge}</span>}<p className={"text-xs font-bold uppercase tracking-[0.16em] " + (isFeatured ? "text-white/75" : "text-slate-400")}>{plan.name}</p><p className="mt-5 text-4xl font-semibold tracking-[-0.05em]">{formatPlanPrice(plan.monthlyPrice, plan.currency)}</p><p className={"mt-2 text-sm " + (isFeatured ? "text-white/80" : "text-slate-500")}>{plan.monthlyPrice === 0 ? "untuk mulai" : "per bulan"}</p><p className={"mt-6 min-h-12 text-sm leading-6 " + (isFeatured ? "text-white/80" : "text-slate-600")}>{plan.description || "Paket untuk kebutuhan bisnis Anda."}</p><ul className={"mt-7 space-y-3 border-t pt-6 text-sm " + (isFeatured ? "border-white/20 text-white" : "border-slate-200 text-slate-700")}>{features.slice(0, 4).map((feature) => <li key={feature} className="flex gap-2"><Check className={"mt-0.5 h-4 w-4 shrink-0 " + (isFeatured ? "text-white" : "text-[var(--color-primary)]")} />{feature}</li>)}</ul><Link href="/register?role=SELLER" className={"mt-8 inline-flex min-h-11 items-center justify-center text-sm font-bold transition " + (isFeatured ? "bg-white text-[var(--color-primary)] hover:bg-white/85" : "border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[rgb(var(--color-primary-rgb)/0.08)]")}>Pilih {plan.name}<ArrowRight className="ml-2 h-4 w-4" /></Link></article>; })}</div>
+          <div className="mt-12 grid gap-5 lg:grid-cols-3">
+            {content.plans.map((plan) => {
+              const features = getPlanFeatures(plan.features);
+              const isFeatured = Boolean(plan.badge);
+              return (
+                <article key={plan.id || plan.plan || plan.name} className={"relative flex flex-col rounded-2xl border p-6 " + (isFeatured ? "border-transparent bg-[var(--color-primary)] text-white shadow-[var(--plazo-shadow-lg)] lg:-translate-y-3 rounded-3xl" : "plazo-lift border-slate-200 bg-white")}>
+                  {plan.badge && <span className="absolute left-6 top-0 -translate-y-1/2 rounded-full bg-[var(--color-accent)] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#1a1503] shadow-[0_8px_18px_rgb(var(--color-primary-rgb)/0.25)]">{plan.badge}</span>}
+                  <p className={"text-xs font-bold uppercase tracking-[0.16em] " + (isFeatured ? "text-white/75" : "text-slate-400")}>{plan.name}</p>
+                  <p className="mt-5 text-4xl font-semibold tracking-[-0.05em]">{formatPlanPrice(plan.monthlyPrice, plan.currency)}</p>
+                  <p className={"mt-2 text-sm " + (isFeatured ? "text-white/80" : "text-slate-500")}>{plan.monthlyPrice === 0 ? "untuk mulai" : "per bulan"}</p>
+                  <p className={"mt-6 min-h-12 text-sm leading-6 " + (isFeatured ? "text-white/80" : "text-slate-600")}>{plan.description || "Paket untuk kebutuhan bisnis Anda."}</p>
+                  <ul className={"mt-7 space-y-3 border-t pt-6 text-sm " + (isFeatured ? "border-white/20 text-white" : "border-slate-200 text-slate-700")}>{features.slice(0, 4).map((feature) => <li key={feature} className="flex gap-2"><Check className={"mt-0.5 h-4 w-4 shrink-0 " + (isFeatured ? "text-white" : "text-[var(--color-primary)]")} />{feature}</li>)}</ul>
+                  <Link href="/register?role=SELLER" className={"plazo-btn mt-8 " + (isFeatured ? "bg-white text-[var(--color-primary)] hover:border-transparent" : "plazo-btn--ghost") + " border-[var(--color-primary)] text-[var(--color-primary)]"}>Pilih {plan.name}<ArrowRight className="ml-1 h-4 w-4" /></Link>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
 
       <section id="testimoni" className="scroll-mt-24 bg-[rgb(var(--color-primary-rgb)/0.06)]">
-        <div data-plazo-reveal className="plazo-scroll-reveal mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28"><div className="grid gap-8 border-b border-[rgb(var(--color-primary-rgb)/0.2)] pb-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">{testimonialsCopy.eyebrow}</p><div><h2 className="max-w-3xl text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">{testimonialsCopy.title}</h2><p className="mt-4 max-w-2xl leading-7 text-slate-600">{testimonialsCopy.description}</p></div></div><div className="mt-10 grid gap-4 lg:grid-cols-3">{content.testimonials.map((testimonial) => <figure key={testimonial.id || testimonial.title} className="plazo-glass flex min-h-64 flex-col p-6"><blockquote className="text-lg font-medium leading-8 tracking-[-0.025em] text-slate-800">“{testimonial.description}”</blockquote><figcaption className="mt-auto flex items-center gap-3 border-t border-slate-200 pt-5"><span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--color-primary)] text-xs font-bold tracking-wide text-white">{getInitials(testimonial.title)}</span><div><p className="font-semibold text-slate-950">{testimonial.title}</p>{testimonial.label && <p className="mt-1 text-sm text-slate-500">{testimonial.label}</p>}</div></figcaption></figure>)}</div></div>
+        <div data-plazo-reveal className="plazo-scroll-reveal mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28"><div className="grid gap-8 border-b border-[rgb(var(--color-primary-rgb)/0.2)] pb-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">{testimonialsCopy.eyebrow}</p><div><h2 className="max-w-3xl text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">{testimonialsCopy.title}</h2><p className="mt-4 max-w-2xl leading-7 text-slate-600">{testimonialsCopy.description}</p></div></div><div className="mt-10 grid gap-4 lg:grid-cols-3">{content.testimonials.map((testimonial, index) => <figure key={testimonial.id || testimonial.title} className={"plazo-surface flex min-h-64 flex-col p-6 " + (index === 0 ? "rounded-3xl border-transparent bg-[rgb(var(--color-primary-rgb)/0.08)]" : "rounded-2xl")}><blockquote className="text-lg font-medium leading-8 tracking-[-0.025em] text-slate-800">“{testimonial.description}”</blockquote><figcaption className="mt-auto flex items-center gap-3 border-t border-slate-200 pt-5"><span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--color-primary)] text-xs font-bold tracking-wide text-white">{getInitials(testimonial.title)}</span><div><p className="font-semibold text-slate-950">{testimonial.title}</p>{testimonial.label && <p className="mt-1 text-sm text-slate-500">{testimonial.label}</p>}</div></figcaption></figure>)}</div></div>
       </section>
 
-      <section id="faq" className="scroll-mt-24 bg-white"><div data-plazo-reveal className="plazo-scroll-reveal mx-auto max-w-4xl px-5 py-20 sm:px-8 lg:py-28"><div className="border-b border-slate-200 pb-9"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">FAQ</p><h2 className="mt-4 text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">Hal yang perlu diketahui sebelum mulai.</h2></div><div className="divide-y divide-slate-200">{content.faqs.map((faq, index) => <details key={faq.id || faq.question} open={index === 0} className="group"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-6 text-left font-semibold marker:hidden"><span>{faq.question}</span><ChevronDown className="h-5 w-5 shrink-0 text-slate-400 transition group-open:rotate-180" /></summary><p className="max-w-2xl pb-6 text-sm leading-6 text-slate-600">{faq.answer}</p></details>)}</div></div></section>
+      <section id="faq" className="scroll-mt-24 bg-white"><div data-plazo-reveal className="plazo-scroll-reveal mx-auto max-w-4xl px-5 py-20 sm:px-8 lg:py-28"><div className="border-b border-slate-200 pb-9"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">FAQ</p><h2 className="mt-4 text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">Hal yang perlu diketahui sebelum mulai.</h2></div><div className="mt-2">{content.faqs.map((faq, index) => <details key={faq.id || faq.question} open={index === 0} className="plazo-disclosure border-b border-slate-200"><summary className="flex items-center justify-between gap-4 py-6 text-left font-semibold"><span>{faq.question}</span><span className="plazo-disclosure__icon" aria-hidden="true">+</span></summary><p className="max-w-2xl pb-6 text-sm leading-6 text-slate-600">{faq.answer}</p></details>)}</div></div></section>
 
-      <section className="bg-[var(--color-primary)] px-5 py-16 text-white sm:px-8 lg:px-10 lg:py-20"><div data-plazo-reveal className="plazo-scroll-reveal mx-auto grid max-w-7xl gap-8 border border-white/15 p-7 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-white/80">Mulai dari bisnis Anda</p><h2 className="mt-5 max-w-2xl text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">Buat toko yang membantu pelanggan memahami apa yang Anda tawarkan.</h2></div><div className="flex flex-col gap-3 sm:flex-row"><Link href="/register?role=SELLER" className="inline-flex min-h-12 items-center justify-center gap-2 bg-white px-5 text-sm font-bold text-slate-950 transition hover:bg-white/85">Buat toko gratis <ArrowRight className="h-4 w-4" /></Link><Link href="/products" className="inline-flex min-h-12 items-center justify-center border border-white/70 px-5 text-sm font-bold transition hover:bg-white hover:text-[var(--color-primary)]">Jelajahi marketplace</Link></div></div></section>
+      <section className="bg-[var(--color-primary)] px-5 py-16 text-white sm:px-8 lg:px-10 lg:py-20"><div data-plazo-reveal className="plazo-scroll-reveal mx-auto grid max-w-7xl gap-8 rounded-3xl border border-white/15 p-7 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-white/80">Mulai dari bisnis Anda</p><h2 className="mt-5 max-w-2xl text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">Buat toko yang membantu pelanggan memahami apa yang Anda tawarkan.</h2></div><div className="flex flex-col gap-3 sm:flex-row"><Link href="/register?role=SELLER" className="plazo-btn bg-white text-[var(--color-primary)] hover:border-transparent">Buat toko gratis <ArrowRight className="h-4 w-4" /></Link><Link href="/products" className="plazo-btn border-white/70 text-white hover:bg-white hover:text-[var(--color-primary)]">Jelajahi marketplace</Link></div></div></section>
       <ReportFloat />
     </main>
   );

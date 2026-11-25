@@ -66,7 +66,7 @@ export default function FaqPage() {
           <p className="text-gray-600 mb-6">{error}</p>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+            className="plazo-btn plazo-btn--primary"
           >
             <ArrowLeft className="h-4 w-4" />
             Kembali ke Beranda
@@ -77,13 +77,13 @@ export default function FaqPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--plazo-paper)]">
       {/* Header */}
-      <div className="bg-gradient-to-br from-blue-600 to-blue-700 text-white">
+      <div className="bg-[linear-gradient(135deg,rgb(var(--color-primary-rgb))_0%,rgb(var(--color-primary-rgb)/0.82)_100%)] text-white">
         <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm text-blue-100 hover:text-white mb-6 transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-white/80 hover:text-white mb-6 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Kembali ke Beranda
@@ -92,7 +92,7 @@ export default function FaqPage() {
             <HelpCircle className="h-10 w-10" />
             <h1 className="text-4xl font-bold">Frequently Asked Questions</h1>
           </div>
-          <p className="text-blue-100 text-lg">
+          <p className="text-white/80 text-lg">
             Temukan jawaban untuk pertanyaan yang sering diajukan
           </p>
         </div>
@@ -100,13 +100,13 @@ export default function FaqPage() {
 
       {/* Search */}
       <div className="mx-auto max-w-4xl px-4 -mt-6 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-4">
+        <div className="plazo-surface plazo-surface-lg p-4">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari pertanyaan..."
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+            className="w-full px-4 py-3 border border-[var(--plazo-line)] rounded-full focus:ring-2 focus:ring-brand focus:border-transparent outline-none"
           />
         </div>
       </div>
@@ -114,7 +114,7 @@ export default function FaqPage() {
       {/* FAQ List */}
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         {filteredFaqs.length === 0 ? (
-          <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+          <div className="plazo-surface p-12 text-center">
             <HelpCircle className="h-16 w-16 text-gray-300 mx-auto mb-4" />
             <h2 className="text-xl font-semibold text-gray-900 mb-2">
               {searchQuery ? "Tidak ada hasil" : "Belum ada FAQ"}
@@ -130,14 +130,14 @@ export default function FaqPage() {
             {filteredFaqs.map((faq, index) => (
               <div
                 key={faq.id}
-                className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
+                className="plazo-surface overflow-hidden hover:shadow-md transition-shadow"
               >
                 <button
                   onClick={() => setExpandedFaq(expandedFaq === faq.id ? null : faq.id)}
                   className="w-full px-6 py-4 flex items-start justify-between gap-4 text-left hover:bg-gray-50 transition-colors"
                 >
                   <div className="flex items-start gap-3 flex-1">
-                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-semibold mt-0.5">
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand/10 text-brand flex items-center justify-center text-sm font-semibold mt-0.5">
                       {index + 1}
                     </div>
                     <div className="flex-1">
@@ -167,7 +167,7 @@ export default function FaqPage() {
         )}
 
         {/* Contact Section */}
-        <div className="mt-12 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-200 p-8 text-center">
+        <div className="mt-12 bg-brand/5 rounded-2xl border border-brand/20 p-8 text-center">
           <h2 className="text-xl font-bold text-gray-900 mb-2">
             Masih ada pertanyaan?
           </h2>
@@ -177,13 +177,13 @@ export default function FaqPage() {
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/contact"
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+              className="plazo-btn plazo-btn--primary"
             >
               Hubungi Kami
             </Link>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              className="plazo-btn plazo-btn--ghost"
             >
               Kembali ke Beranda
             </Link>

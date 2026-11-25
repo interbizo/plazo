@@ -57,7 +57,7 @@ export function Footer({ settings = {} }: FooterProps) {
                   className="h-8 w-8 object-contain"
                 />
               ) : (
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand">
                   <span className="text-sm font-bold text-white">
                     {siteName.charAt(0).toUpperCase()}
                   </span>

@@ -1,0 +1,201 @@
+/* ==========================================================================
+   Plazo — Marketing Modern Surface
+   Bahasa visual diadopsi dari `plazo-modern.css` (kanopi toko / scalloped
+   awning, skala radius bertingkat, bayangan hangat bernuansa brand, tombol
+   pil, bubble chat, disclosure +/x), TETAPI seluruh warna dipetakan ke token
+   tema CMS (`--color-primary` / `--color-accent`) agar tetap sinkron dengan
+   pengaturan Superadmin.
+
+   Cakupan: halaman marketing (landing, katalog produk/jasa, storefront).
+   Seluruh aturan dibungkus `@layer components` supaya utility Tailwind tetap
+   bisa menimpanya (mis. `bg-*`, `border-transparent`, `p-*`).
+   ========================================================================== */
+
+:root {
+  /* Radius bertingkat: makin besar elemen, makin besar radius */
+  --plazo-r-sm: 10px;
+  --plazo-r-md: 16px;
+  --plazo-r-lg: 26px;
+  --plazo-r-pill: 999px;
+
+  /* Warna semantik permukaan marketing */
+  --plazo-ink: #161a33;
+  --plazo-muted: #5b6180;
+  --plazo-line: #e5e7f3;
+  --plazo-paper: #f8f9fd;
+
+  /* Bayangan bernuansa brand (bukan abu-abu generik) */
+  --plazo-shadow-sm: 0 1px 2px rgb(22 28 71 / 0.06), 0 2px 6px rgb(22 28 71 / 0.04);
+  --plazo-shadow-md: 0 6px 16px rgb(var(--color-primary-rgb) / 0.08), 0 16px 36px rgb(var(--color-primary-rgb) / 0.08);
+  --plazo-shadow-lg: 0 12px 28px rgb(var(--color-primary-rgb) / 0.10), 0 34px 68px rgb(var(--color-primary-rgb) / 0.14);
+}
+
+@layer components {
+  /* ---------- Permukaan / kartu ---------- */
+  .plazo-surface {
+    background: #fff;
+    border: 1px solid var(--plazo-line);
+    border-radius: var(--plazo-r-md);
+    box-shadow: var(--plazo-shadow-sm);
+  }
+  .plazo-surface-lg {
+    border-radius: var(--plazo-r-lg);
+    box-shadow: var(--plazo-shadow-lg);
+  }
+  .plazo-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .plazo-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--plazo-shadow-md);
+  }
+
+  /* ---------- Elemen khas Plazo: kanopi / awning toko ----------
+     Bergelombang di bagian bawah, mengikuti warna brand CMS. */
+  .plazo-awning {
+    --r: 22px;
+    height: calc(var(--r) * 2 + 6px);
+    background: repeating-linear-gradient(
+      90deg,
+      var(--color-primary) 0 calc(var(--r) * 2),
+      var(--color-accent) calc(var(--r) * 2) calc(var(--r) * 4)
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--r)) no-repeat,
+      radial-gradient(var(--r) at 50% 0, #000 98%, #0000) bottom / calc(var(--r) * 2) var(--r) repeat-x;
+            mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--r)) no-repeat,
+      radial-gradient(var(--r) at 50% 0, #000 98%, #0000) bottom / calc(var(--r) * 2) var(--r) repeat-x;
+    transform-origin: top;
+    animation: plazo-awning-drop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  }
+  @keyframes plazo-awning-drop {
+    from { transform: scaleY(0.2); opacity: 0; }
+    to { transform: scaleY(1); opacity: 1; }
+  }
+
+  /* ---------- Bubble percakapan (preview chat) ---------- */
+  .plazo-bubble {
+    max-width: 82%;
+    padding: 0.65rem 0.95rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    border-radius: 16px 16px 16px 4px;
+    background: rgb(var(--color-primary-rgb) / 0.1);
+    color: var(--plazo-ink);
+  }
+  .plazo-bubble--me {
+    margin-left: auto;
+    background: var(--color-primary);
+    color: #fff;
+    border-radius: 16px 16px 4px 16px;
+  }
+
+  /* ---------- Lencana status toko ---------- */
+  .plazo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: var(--plazo-r-pill);
+    background: rgb(var(--color-accent-rgb) / 0.14);
+    color: var(--color-accent);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .plazo-badge::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* ---------- Tombol pil marketing ---------- */
+  .plazo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.75rem 1.5rem;
+    border: 1.5px solid transparent;
+    border-radius: var(--plazo-r-pill);
+    font-weight: 700;
+    font-size: 0.9rem;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .plazo-btn:active { transform: translateY(1px) scale(0.99); }
+  .plazo-btn--primary {
+    background: var(--color-primary);
+    color: #fff;
+    box-shadow: 0 8px 20px rgb(var(--color-primary-rgb) / 0.26);
+  }
+  .plazo-btn--primary:hover { filter: brightness(1.06); box-shadow: 0 12px 26px rgb(var(--color-primary-rgb) / 0.32); }
+  .plazo-btn--accent {
+    background: var(--color-accent);
+    color: #1a1503;
+  }
+  .plazo-btn--accent:hover { filter: brightness(1.06); }
+  .plazo-btn--ghost {
+    background: #fff;
+    color: var(--plazo-ink);
+    border-color: var(--plazo-line);
+  }
+  .plazo-btn--ghost:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  /* ---------- Langkah bernomor dengan konektor dashed ---------- */
+  .plazo-step-marker {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: #1a1503;
+    font-weight: 800;
+    font-size: 1.05rem;
+    box-shadow: 0 0 0 6px #fff;
+  }
+  .plazo-step-connector {
+    height: 2px;
+    background: repeating-linear-gradient(
+      90deg,
+      currentColor 0 8px,
+      transparent 8px 16px
+    );
+    opacity: 0.45;
+  }
+
+  /* ---------- Disclosure FAQ (+ berputar menjadi ×) ---------- */
+  .plazo-disclosure summary { list-style: none; cursor: pointer; }
+  .plazo-disclosure summary::-webkit-details-marker { display: none; }
+  .plazo-disclosure__icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: 50%;
+    background: rgb(var(--color-primary-rgb) / 0.1);
+    color: var(--color-primary);
+    font-size: 1.25rem;
+    line-height: 1;
+    transition: transform 0.25s ease, background-color 0.2s ease, color 0.2s ease;
+  }
+  .plazo-disclosure[open] .plazo-disclosure__icon {
+    transform: rotate(45deg);
+    background: var(--color-accent);
+    color: #1a1503;
+  }
+
+  /* ---------- Hormati preferensi gerak ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .plazo-awning { animation: none; }
+    .plazo-lift { transition: none; }
+    .plazo-disclosure__icon { transition: none; }
+  }
+}

@@ -62,7 +62,7 @@ export function ProductCard({ product }: ProductCardProps) {
     isNew;
 
   return (
-    <div className="group overflow-hidden rounded-xl border border-gray-200 bg-white transition-shadow hover:shadow-lg">
+    <div className="plazo-surface plazo-lift group overflow-hidden">
       <a href={productUrl} className="block">
         <div className="relative aspect-square overflow-hidden bg-gray-100">
           {product.thumbnail || product.images?.[0] ? (
@@ -129,7 +129,7 @@ export function ProductCard({ product }: ProductCardProps) {
           <a
             href={storeUrl}
             rel="nofollow"
-            className="flex items-center gap-1 text-xs text-gray-500 hover:text-blue-600 transition-colors truncate"
+            className="flex items-center gap-1 text-xs text-gray-500 hover:text-[var(--color-primary)] transition-colors truncate"
             onClick={(e) => e.stopPropagation()}
           >
             <Store className="h-3 w-3 shrink-0" />
@@ -152,7 +152,7 @@ export function ProductCard({ product }: ProductCardProps) {
             {product.name}
           </h3>
         </a>
-        <p className="mt-1.5 text-base font-bold text-blue-600">
+        <p className="mt-1.5 text-base font-bold text-[var(--color-primary)]">
           {formatPrice(product.price)}
         </p>
         {product.comparePrice && product.comparePrice > product.price && (

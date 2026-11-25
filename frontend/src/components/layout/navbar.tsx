@@ -196,11 +196,11 @@ export function Navbar({ settings = {} }: NavbarProps) {
       {!isLandingPage && (
         <>
       {/* Top utility bar */}
-      <div className="bg-blue-700 text-white">
+      <div className="bg-[rgb(var(--color-primary-rgb)/0.85)] text-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-8 items-center justify-between text-xs">
             <div className="flex items-center gap-4">
-              <span className="hidden sm:inline text-blue-200">
+              <span className="hidden sm:inline text-white/75">
                 {settings.site_tagline || `Selamat datang di ${siteName}`}
               </span>
             </div>
@@ -208,9 +208,9 @@ export function Navbar({ settings = {} }: NavbarProps) {
               {authLoading ? (
                 // Show skeleton while loading auth state
                 <div className="flex items-center gap-4">
-                  <div className="h-4 w-16 bg-blue-600 rounded animate-pulse" />
-                  <span className="text-blue-400">|</span>
-                  <div className="h-4 w-16 bg-blue-600 rounded animate-pulse" />
+                  <div className="h-4 w-16 bg-white/25 rounded animate-pulse" />
+                  <span className="text-white/40">|</span>
+                  <div className="h-4 w-16 bg-white/25 rounded animate-pulse" />
                 </div>
               ) : isAuthenticated && user ? (
                 <Link
@@ -221,7 +221,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
                         ? "/admin"
                         : "/dashboard"
                   }
-                  className="text-blue-200 hover:text-white transition-colors"
+                  className="text-white/75 hover:text-white transition-colors"
                 >
                   Dashboard
                 </Link>
@@ -229,14 +229,14 @@ export function Navbar({ settings = {} }: NavbarProps) {
                 <>
                   <Link
                     href="/login"
-                    className="text-blue-200 hover:text-white transition-colors"
+                    className="text-white/75 hover:text-white transition-colors"
                   >
                     Masuk
                   </Link>
-                  <span className="text-blue-400">|</span>
+                  <span className="text-white/40">|</span>
                   <Link
                     href="/register"
-                    className="text-blue-200 hover:text-white transition-colors"
+                    className="text-white/75 hover:text-white transition-colors"
                   >
                     Daftar
                   </Link>
@@ -251,7 +251,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
       )}
 
       {/* Main navbar */}
-      <div className="bg-blue-600 shadow-md">
+      <div className="bg-brand shadow-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-14 items-center gap-4 sm:gap-6">
             {/* Logo */}
@@ -266,7 +266,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
                 />
               ) : (
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white">
-                  <span className="text-sm font-bold text-blue-600">
+                  <span className="text-sm font-bold text-brand">
                     {siteName.charAt(0).toUpperCase()}
                   </span>
                 </div>
@@ -311,7 +311,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
                   </div>
                   <button
                     type="submit"
-                    className="rounded-r-sm bg-blue-800 px-4 hover:bg-blue-900 transition-colors"
+                    className="rounded-r-sm bg-[rgb(var(--color-primary-rgb)/0.78)] px-4 hover:bg-[rgb(var(--color-primary-rgb)/0.66)] transition-colors"
                   >
                     <Search className="h-5 w-5 text-white" />
                   </button>
@@ -344,14 +344,14 @@ export function Navbar({ settings = {} }: NavbarProps) {
                         router.push(`/search?q=${encodeURIComponent(correction)}`);
                       }}
                       onMouseEnter={() => setActiveIndex(0)}
-                      className={`flex w-full items-center gap-2 border-b border-blue-100 px-4 py-3 text-left transition-colors ${
-                        activeIndex === 0 ? "bg-blue-100" : "bg-blue-50 hover:bg-blue-100"
+                      className={`flex w-full items-center gap-2 border-b border-brand/15 px-4 py-3 text-left transition-colors ${
+                        activeIndex === 0 ? "bg-brand/10" : "bg-brand/5 hover:bg-brand/10"
                       }`}
                     >
-                      <Search className="h-4 w-4 shrink-0 text-blue-600" />
+                      <Search className="h-4 w-4 shrink-0 text-brand" />
                       <span className="text-sm text-gray-600">
                         Apakah maksud Anda:{" "}
-                        <span className="font-semibold text-blue-700">
+                        <span className="font-semibold text-brand">
                           {correction}
                         </span>
                       </span>
@@ -372,7 +372,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
                         }}
                         onMouseEnter={() => setActiveIndex(itemIndex)}
                         className={`flex w-full items-center gap-2 px-4 py-2.5 text-left transition-colors ${
-                          activeIndex === itemIndex ? "bg-blue-50" : "hover:bg-blue-50"
+                          activeIndex === itemIndex ? "bg-brand/5" : "hover:bg-brand/5"
                         }`}
                       >
                         <Search className="h-4 w-4 shrink-0 text-gray-400" />
@@ -384,7 +384,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
                     <Link
                       href={`/search?q=${encodeURIComponent(searchQuery.trim())}`}
                       onClick={() => setShowSuggestions(false)}
-                      className="block border-t border-gray-100 px-4 py-2.5 text-center text-xs font-semibold text-blue-600 hover:bg-blue-50 transition-colors"
+                      className="block border-t border-gray-100 px-4 py-2.5 text-center text-xs font-semibold text-brand hover:bg-brand/5 transition-colors"
                     >
                       Lihat semua hasil →
                     </Link>
@@ -442,7 +442,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
                                 ? "/admin"
                                 : "/dashboard"
                           }
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-brand/5 hover:text-brand"
                           onClick={() => setProfileOpen(false)}
                         >
                           <LayoutDashboard className="h-4 w-4" />
@@ -454,7 +454,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
                             href={getSubdomainLink(user.tenantSubdomain)}
                             target="_blank"
                             rel="nofollow noopener noreferrer"
-                            className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600"
+                            className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-brand/5 hover:text-brand"
                             onClick={() => setProfileOpen(false)}
                           >
                             <Store className="h-4 w-4" />
@@ -470,7 +470,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
                                 ? "/dashboard/profile"
                                 : "/dashboard/profile"
                           }
-                          className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600"
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-brand/5 hover:text-brand"
                           onClick={() => setProfileOpen(false)}
                         >
                           <User className="h-4 w-4" />
@@ -497,13 +497,13 @@ export function Navbar({ settings = {} }: NavbarProps) {
                 <div className="hidden sm:flex items-center gap-2">
                   <Link
                     href="/login"
-                    className="rounded-sm border border-white/30 px-4 py-1.5 text-sm font-medium text-white hover:bg-white/10 transition-colors"
+                    className="rounded-full border border-white/30 px-4 py-1.5 text-sm font-medium text-white hover:bg-white/10 transition-colors"
                   >
                     Masuk
                   </Link>
                   <Link
                     href="/register"
-                    className="rounded-sm bg-white px-4 py-1.5 text-sm font-medium text-blue-600 hover:bg-blue-50 transition-colors"
+                    className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-brand hover:bg-white/90 transition-colors"
                   >
                     Daftar
                   </Link>
@@ -532,16 +532,16 @@ export function Navbar({ settings = {} }: NavbarProps) {
           <div className={"flex h-10 items-center text-sm " + (isLandingPage ? "justify-center gap-3 lg:gap-5" : "gap-8")}>
             {isLandingPage && (
               <details className="group relative shrink-0">
-                <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-gray-700 transition hover:bg-blue-50 hover:text-blue-700 [&::-webkit-details-marker]:hidden">Jelajahi <ChevronDown className="h-4 w-4 transition group-open:rotate-180" /></summary>
+                <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-gray-700 transition hover:bg-brand/5 hover:text-brand [&::-webkit-details-marker]:hidden">Jelajahi <ChevronDown className="h-4 w-4 transition group-open:rotate-180" /></summary>
                 <div className="absolute left-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                  {navLinks.map((link) => { const Icon = link.icon; return <Link key={link.href} href={link.href} onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"><Icon className="h-4 w-4 text-blue-600" />{link.label}</Link>; })}
+                  {navLinks.map((link) => { const Icon = link.icon; return <Link key={link.href} href={link.href} onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-brand/5 hover:text-brand"><Icon className="h-4 w-4 text-brand" />{link.label}</Link>; })}
                 </div>
               </details>
             )}
-            {isLandingPage ? landingNavLinks.map((link) => <Link key={link.href} href={link.href} className="font-medium text-gray-600 transition-colors hover:text-blue-600">{link.label}</Link>) : navLinks.map((link) => {
+            {isLandingPage ? landingNavLinks.map((link) => <Link key={link.href} href={link.href} className="font-medium text-gray-600 transition-colors hover:text-brand">{link.label}</Link>) : navLinks.map((link) => {
               const Icon = link.icon;
               const isActive = pathname === link.href;
-              return <Link key={link.href} href={link.href} className={`flex items-center gap-1.5 font-medium transition-colors ${isActive ? "text-blue-600" : "text-gray-600 hover:text-blue-600"}`}><Icon className="h-4 w-4" />{link.label}</Link>;
+              return <Link key={link.href} href={link.href} className={`flex items-center gap-1.5 font-medium transition-colors ${isActive ? "text-brand" : "text-gray-600 hover:text-brand"}`}><Icon className="h-4 w-4" />{link.label}</Link>;
             })}
           </div>
         </div>
@@ -556,28 +556,28 @@ export function Navbar({ settings = {} }: NavbarProps) {
                 <p className="px-3 pt-1 text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Jelajahi</p>
                 {navLinks.map((link) => {
                   const Icon = link.icon;
-                  return <Link key={link.href} href={link.href} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600" onClick={() => setMobileOpen(false)}><Icon className="h-4 w-4" />{link.label}</Link>;
+                  return <Link key={link.href} href={link.href} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-brand/5 hover:text-brand" onClick={() => setMobileOpen(false)}><Icon className="h-4 w-4" />{link.label}</Link>;
                 })}
                 <div className="my-2 border-t border-gray-100" />
                 <p className="px-3 text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Landing page</p>
-                {landingNavLinks.map((link) => <Link key={link.href} href={link.href} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600" onClick={() => setMobileOpen(false)}>{link.label}</Link>)}
+                {landingNavLinks.map((link) => <Link key={link.href} href={link.href} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-brand/5 hover:text-brand" onClick={() => setMobileOpen(false)}>{link.label}</Link>)}
               </>
             ) : navLinks.map((link) => {
               const Icon = link.icon;
-              return <Link key={link.href} href={link.href} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600" onClick={() => setMobileOpen(false)}><Icon className="h-4 w-4" />{link.label}</Link>;
+              return <Link key={link.href} href={link.href} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-brand/5 hover:text-brand" onClick={() => setMobileOpen(false)}><Icon className="h-4 w-4" />{link.label}</Link>;
             })}
             {!isAuthenticated && (
               <div className="flex items-center gap-2 pt-2 border-t border-gray-100 mt-2">
                 <Link
                   href="/login"
-                  className="flex-1 rounded-lg border border-blue-600 px-3 py-2 text-center text-sm font-medium text-blue-600"
+                  className="flex-1 rounded-full border border-brand px-3 py-2 text-center text-sm font-medium text-brand"
                   onClick={() => setMobileOpen(false)}
                 >
                   Masuk
                 </Link>
                 <Link
                   href="/register"
-                  className="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-center text-sm font-medium text-white"
+                  className="flex-1 rounded-full bg-brand px-3 py-2 text-center text-sm font-medium text-white"
                   onClick={() => setMobileOpen(false)}
                 >
                   Daftar
@@ -694,7 +694,7 @@ function NavbarNotificationPanel({ role }: { role: string }) {
         {unreadCount > 0 && (
           <button
             onClick={markAllAsRead}
-            className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+            className="text-xs text-brand hover:opacity-80 font-medium"
           >
             Tandai dibaca
           </button>
@@ -705,7 +705,7 @@ function NavbarNotificationPanel({ role }: { role: string }) {
       <div className="max-h-[380px] overflow-y-auto divide-y divide-gray-50">
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-200 border-t-blue-600" />
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-200 border-t-brand" />
           </div>
         ) : notifications.length === 0 ? (
           <div className="py-12 text-center">
@@ -717,14 +717,14 @@ function NavbarNotificationPanel({ role }: { role: string }) {
             <div
               key={notif.id}
               className={`group flex gap-3 px-4 py-3 cursor-pointer transition-colors ${
-                notif.isRead ? "hover:bg-gray-50" : "bg-blue-50/40 hover:bg-blue-50/60"
+                notif.isRead ? "hover:bg-gray-50" : "bg-brand/5 hover:bg-brand/10"
               }`}
               onClick={() => handleClick(notif)}
             >
               {/* Dot */}
               {!notif.isRead && (
                 <div className="shrink-0 mt-2">
-                  <div className="h-2 w-2 rounded-full bg-blue-500" />
+                  <div className="h-2 w-2 rounded-full bg-brand" />
                 </div>
               )}
               {notif.isRead && <div className="shrink-0 w-2" />}
@@ -777,7 +777,7 @@ function NavbarNotificationPanel({ role }: { role: string }) {
               router.push(path);
               setOpen(false);
             }}
-            className="w-full text-center text-xs font-medium text-blue-600 hover:text-blue-700"
+            className="w-full text-center text-xs font-medium text-brand hover:opacity-80"
           >
             Lihat semua notifikasi
           </button>
