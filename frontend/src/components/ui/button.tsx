@@ -22,18 +22,21 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const base =
-      "inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
+      "inline-flex items-center justify-center font-medium rounded-ds-sm transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
 
     // Warna primary & outline mengikuti --color-primary (CMS), sehingga
     // perubahan warna tema dari Superadmin langsung konsisten di seluruh UI.
+    // Warna status & efek mengikuti design system Plazo (token --ds-*).
     const variants = {
-      primary: "bg-brand text-white hover:brightness-110 focus:ring-brand",
+      primary:
+        "bg-brand text-white shadow-ds-base hover:brightness-110 focus:ring-brand",
       secondary:
-        "bg-gray-100 text-gray-900 hover:bg-gray-200 focus:ring-gray-500",
+        "bg-ds-surface-secondary text-ds-text hover:bg-ds-disabled focus:ring-ds-border-secondary",
       outline:
-        "border border-gray-300 text-gray-700 hover:bg-gray-50 focus:ring-brand",
-      ghost: "text-gray-700 hover:bg-gray-100 focus:ring-gray-500",
-      danger: "bg-red-600 text-white hover:bg-red-700 focus:ring-red-500",
+        "border border-ds-border-secondary text-ds-text hover:bg-ds-surface-secondary focus:ring-brand",
+      ghost:
+        "text-ds-text hover:bg-ds-surface-secondary focus:ring-ds-border-secondary",
+      danger: "bg-ds-error text-white hover:brightness-110 focus:ring-ds-error",
     };
 
     const sizes = {

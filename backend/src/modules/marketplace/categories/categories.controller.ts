@@ -23,11 +23,13 @@ export class CategoriesController {
   @Get()
   async getCategories(
     @Query("type") type?: string,
-    @Query("includeInactive") includeInactive?: string
+    @Query("includeInactive") includeInactive?: string,
+    @Query("sort") sort?: string
   ) {
     return this.categoriesService.getCategories(
       type, 
-      includeInactive === 'true'
+      includeInactive === 'true',
+      sort
     );
   }
 

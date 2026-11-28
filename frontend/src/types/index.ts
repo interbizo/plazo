@@ -479,7 +479,44 @@ export interface Category {
   _count?: {
     products?: number;
     services?: number;
+    children?: number;
   };
+}
+
+// ============================================
+// TRENDING STORE (Homepage — "Toko yang Sedang Laris")
+// ============================================
+
+export interface TrendingStoreListing {
+  type: "PRODUCT" | "SERVICE";
+  id: string;
+  name: string;
+  slug: string;
+  price: number;
+  thumbnail: string | null;
+}
+
+export interface TrendingStore {
+  id: string;
+  name: string;
+  subdomain: string;
+  description?: string | null;
+  logo?: string | null;
+  banner?: string | null;
+  city?: string | null;
+  isVerified: boolean;
+  isFeatured: boolean;
+  subscriptionPlan: SubscriptionPlan;
+  themeColor?: string | null;
+  ownerId?: string | null;
+  ownerAvatar?: string | null;
+  lastActiveAt?: string | null;
+  rating: number;
+  totalReviews: number;
+  totalOrders: number;
+  productCount: number;
+  serviceCount: number;
+  listings: TrendingStoreListing[];
 }
 
 // ============================================

@@ -2,213 +2,212 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   ArrowRight,
-  BarChart3,
-  Boxes,
-  Building2,
   Check,
-  ChevronLeft,
-  ChevronRight,
-  Coffee,
-  Cpu,
-  FileText,
-  Globe2,
-  GraduationCap,
-  Heart,
+  LayoutGrid,
+  Store,
+  TrendingUp,
+  Zap,
+  Shield,
+  Clock,
+  Headphones,
+  Truck,
+  Star,
   MessageCircle,
-  Music,
-  PenTool,
-  ShieldCheck,
-  ShoppingBag,
-  Sparkles,
+  ChevronDown,
+} from "lucide-react";
+import {
+  marketplaceApi,
+  type HomepageData,
+} from "@/services/marketplace.service";
+import type { Category, Product, Service, TrendingStore } from "@/types";
+import { ProductCard } from "@/components/shared/product-card";
+import { ServiceCard } from "@/components/shared/service-card";
+import { StoreCard } from "@/components/shared/store-card";
+import { CategoryCard } from "@/components/shared/category-card";
+import { MarketplaceSearch } from "@/components/home/marketplace-search";
+import { ReportFloat } from "@/components/shared/report-float";
+
+// ── Konten statis section (hardcoded dulu, mudah dipindah ke CMS nanti) ──
+const POPULAR_TAGS = ["Desain Logo", "Jasa Website", "Kemasan UMKM", "Frozen Food"];
+
+type LandingPlan = {
+  id?: string;
+  plan?: string;
+  name: string;
+  description?: string | null;
+  badge?: string | null;
+  monthlyPrice: number;
+  currency?: string;
+  features?: unknown;
+};
+
+type LandingStep = { id?: string; title: string; description: string; icon?: string | null };
+type LandingAdvantage = { id?: string; title: string; description: string };
+type LandingBenefit = {
+  id?: string;
+  label?: string | null;
+  title: string;
+  description: string;
+  icon?: string | null;
+  tone?: string | null;
+};
+type LandingTestimonial = {
+  id?: string;
+  title: string;
+  description: string;
+  label?: string | null;
+};
+type LandingFaq = { id?: string; question: string; answer: string };
+type LandingHero = {
+  eyebrow?: string | null;
+  title?: string | null;
+  titleAccent?: string | null;
+  description?: string | null;
+};
+
+const DEFAULT_STEPS: LandingStep[] = [
+  { title: "Daftar & buat toko", description: "Buat akun seller dan pilih subdomain toko Anda dalam beberapa menit." },
+  { title: "Unggah produk & jasa", description: "Susun katalog dengan foto, harga, dan deskripsi yang jelas." },
+  { title: "Terima chat & pesanan", description: "Bicarakan kebutuhan pelanggan langsung dari dashboard." },
+];
+
+const DEFAULT_ADVANTAGES: LandingAdvantage[] = [
+  { title: "Toko online siap pakai", description: "Subdomain sendiri tanpa perlu membangun website dari nol." },
+  { title: "Produk & jasa satu katalog", description: "Kelola produk fisik/digital sekaligus jasa vendor." },
+  { title: "Chat langsung dengan pembeli", description: "Ubah minat menjadi percakapan tanpa meninggalkan platform." },
+];
+
+const DEFAULT_BENEFITS: LandingBenefit[] = [
+  { label: "Pengiriman Instan", title: "Produk digital langsung", description: "Langsung diterima setelah pembayaran.", icon: "Truck" },
+  { label: "Pembayaran Aman", title: "Transaksi terjamin", description: "Proteksi untuk pembeli dan penjual.", icon: "Shield" },
+  { label: "Layanan 24/7", title: "Bantuan kapan saja", description: "Tim dukungan siap membantu Anda.", icon: "Clock" },
+  { label: "Support Responsif", title: "Respon cepat", description: "Pertanyaan Anda dijawab dengan sigap.", icon: "Headphones" },
+];
+
+const DEFAULT_TESTIMONIALS: LandingTestimonial[] = [
+  { title: "Toko saya langsung ramai", description: "Setelah buka toko di Plazo, orderan masuk tiap hari. Chat dengan pelanggan juga mudah.", label: "Seller Makanan" },
+  { title: "Jasa desain saya cepat dikenal", description: "Katalog jasa yang rapi bikin calon klien percaya. Alurnya simpel banget.", label: "Desainer Grafis" },
+  { title: "Cocok untuk UMKM pemula", description: "Gratis di awal, cukup unggah produk. Pembeli bisa langsung chat saya.", label: "Pemilik UMKM" },
+];
+
+const DEFAULT_FAQS: LandingFaq[] = [
+  { question: "Apakah buka toko di Plazo benar-benar gratis?", answer: "Ya. Paket Gratis memungkinkan Anda membuat toko dengan subdomain sendiri, mengunggah hingga 10 produk/jasa, dan melayani chat pelanggan tanpa biaya bulanan." },
+  { question: "Apa perbedaan paket Gratis, Basic, dan Premium?", answer: "Paket Gratis cocok untuk memulai. Basic menambah publikasi marketplace dan badge terverifikasi. Premium menambah analitik lanjutan dan tema toko kustom untuk jangkauan lebih luas." },
+  { question: "Bagaimana cara pembeli menghubungi saya?", answer: "Setiap listing memiliki tombol Chat. Pembeli bisa mengirim pesan langsung ke dashboard toko Anda, sehingga Anda bisa menanggapi kebutuhan mereka dengan cepat." },
+  { question: "Apakah saya bisa menjual produk fisik dan jasa sekaligus?", answer: "Tentu. Plazo mendukung produk fisik, produk digital, dan jasa vendor dalam satu katalog toko yang sama." },
+];
+
+const DEFAULT_PLANS: LandingPlan[] = [
+  { plan: "FREE", name: "Gratis", description: "Untuk mulai membangun toko", monthlyPrice: 0, currency: "IDR", features: ["10 produk atau jasa", "Toko online + subdomain", "Chat dengan pelanggan"] },
+  { plan: "BASIC", name: "Basic", description: "Untuk bisnis yang mulai berkembang", badge: "Paling dipilih", monthlyPrice: 49000, currency: "IDR", features: ["50 produk atau jasa", "Publikasi marketplace", "Badge terverifikasi"] },
+  { plan: "PREMIUM", name: "Premium", description: "Untuk jangkauan lebih luas", monthlyPrice: 99000, currency: "IDR", features: ["100 produk atau jasa", "Analitik lanjutan", "Tema toko kustom"] },
+];
+
+const BENEFIT_ICON_MAP: Record<string, typeof Truck> = {
+  Truck,
+  Shield,
+  Clock,
+  Headphones,
+  Zap,
   Star,
   Store,
-  Truck,
-  Zap,
-} from "lucide-react";
-import { marketplaceApi } from "@/services/marketplace.service";
-import { ReportFloat } from "@/components/shared/report-float";
-import { getExternalLinkRel } from "@/lib/domain";
-
-type LandingBenefit = { id?: string; label: string; title: string; description: string; icon: string; tone: string; sectionEyebrow?: string; sectionHeading?: string; sectionDescription?: string };
-type LandingStep = { id?: string; title: string; description: string; icon: string; sectionEyebrow?: string; sectionHeading?: string; sectionDescription?: string };
-type LandingAdvantage = { id?: string; title: string; description: string; sectionEyebrow?: string; sectionHeading?: string; sectionDescription?: string };
-type LandingTestimonial = { id?: string; label?: string | null; title: string; description: string; sectionEyebrow?: string; sectionHeading?: string; sectionDescription?: string };
-type LandingPlan = { id?: string; plan?: string; name: string; description?: string | null; badge?: string | null; monthlyPrice: number; currency?: string; features?: unknown };
-type LandingFaq = { id?: string; question: string; answer: string };
-type LandingHero = { id?: string; eyebrow: string; title: string; titleAccent: string; description: string };
-type LandingSeller = { id?: string; name: string; logo?: string | null; subdomain?: string | null };
-type CmsBanner = { id: string; title?: string | null; subtitle?: string | null; imageUrl?: string | null; linkUrl?: string | null; buttonText?: string | null; buttonUrl?: string | null };
-type LandingContent = { hero: LandingHero; benefits: LandingBenefit[]; steps: LandingStep[]; advantages: LandingAdvantage[]; testimonials: LandingTestimonial[]; plans: LandingPlan[]; faqs: LandingFaq[] };
-type LandingSectionCopy = { eyebrow: string; title: string; description: string };
-
-const defaultSectionCopies = {
-  benefits: { eyebrow: "Satu fondasi kerja", title: "Bukan sekadar halaman. Ini tempat bisnis Anda mulai terlihat utuh.", description: "Setiap bagian membantu pelanggan memahami bisnis Anda sebelum percakapan dimulai." },
-  steps: { eyebrow: "Cara kerja", title: "Beri bisnis Anda jalur yang jelas untuk bergerak.", description: "Buat toko, susun penawaran, lalu ubah minat menjadi percakapan yang relevan." },
-  advantages: { eyebrow: "Keunggulan Plazo", title: "Toko yang siap membantu bisnis terlihat serius.", description: "Ruang yang sederhana untuk mulai, tanpa memaksa bisnis Anda terlihat sama dengan yang lain." },
-  testimonials: { eyebrow: "Testimoni", title: "Dibuat untuk bisnis yang ingin terlihat lebih siap.", description: "Cerita dari pemilik bisnis yang memakai toko sebagai titik awal percakapan dengan pelanggan." },
-} satisfies Record<string, LandingSectionCopy>;
-
-const defaultContent: LandingContent = {
-  hero: {
-    eyebrow: "Untuk bisnis produk dan jasa",
-    title: "Buat toko.",
-    titleAccent: "Beri bisnis Anda arah.",
-    description: "Plazo menyatukan toko, katalog, dan percakapan pelanggan agar bisnis Anda hadir dengan lebih jelas sejak awal.",
-  },
-  benefits: [
-    { icon: "Store", label: "Identitas bisnis", title: "Toko yang membawa nama brand Anda", description: "Tampilkan bisnis dengan ruang yang lebih meyakinkan daripada sekadar daftar tautan.", tone: "blue" },
-    { icon: "Boxes", label: "Katalog siap pakai", title: "Produk dan jasa lebih mudah dipahami", description: "Susun penawaran agar calon pelanggan bisa melihat konteks sebelum menghubungi Anda.", tone: "sky" },
-    { icon: "MessageCircle", label: "Percakapan terarah", title: "Pelanggan tahu harus mulai dari mana", description: "Lanjutkan minat menjadi percakapan tanpa memisahkan toko dari hubungan pelanggan.", tone: "indigo" },
-    { icon: "BarChart3", label: "Satu fondasi", title: "Mulai sederhana, tetap siap berkembang", description: "Gunakan satu ruang untuk membangun kehadiran digital bisnis dengan lebih terarah.", tone: "cyan" },
-  ],
-  steps: [
-    { icon: "Store", title: "Siapkan toko", description: "Atur identitas bisnis dan halaman yang siap menjadi pintu masuk pelanggan." },
-    { icon: "Boxes", title: "Susun penawaran", description: "Tambahkan produk atau jasa dengan informasi yang membantu pelanggan memahami nilainya." },
-    { icon: "MessageCircle", title: "Layani pelanggan", description: "Terima pertanyaan dan lanjutkan percakapan dari bisnis yang sudah terlihat siap." },
-  ],
-  advantages: [
-    { title: "Mulai tanpa membangun website dari nol", description: "Gunakan toko yang jelas sebagai pondasi awal kehadiran digital bisnis Anda." },
-    { title: "Katalog dan identitas hadir dalam satu pengalaman", description: "Produk, jasa, dan cerita bisnis tersusun konsisten untuk membangun kepercayaan." },
-    { title: "Minat pelanggan dapat langsung menjadi percakapan", description: "Beri pelanggan jalur yang jelas dari melihat penawaran ke bertanya." },
-    { title: "Cukup ringan untuk mulai, siap untuk bertumbuh", description: "Bangun proses bisnis secara bertahap tanpa menambah kerumitan sejak awal." },
-  ],
-  testimonials: [
-    { title: "Nara Putri", label: "Pemilik Nara Studio", description: "Sekarang calon pelanggan langsung melihat katalog dan tahu harus menghubungi kami dari mana." },
-    { title: "Raka Mahendra", label: "Pendiri Ruang Rupa", description: "Plazo membuat penawaran jasa kami lebih mudah dipahami tanpa harus membuat website dari awal." },
-    { title: "Ayu Lestari", label: "Pemilik Kopi Kecil", description: "Kami bisa membagikan satu alamat toko yang rapi ketika mengenalkan bisnis ke pelanggan baru." },
-  ],
-  plans: [
-    { plan: "FREE", name: "Gratis", description: "Untuk mulai membangun toko", monthlyPrice: 0, currency: "IDR", features: ["10 produk atau jasa", "Toko online", "Chat dengan pelanggan"] },
-    { plan: "BASIC", name: "Basic", description: "Untuk bisnis yang mulai berkembang", badge: "Paling dipilih", monthlyPrice: 49000, currency: "IDR", features: ["50 produk atau jasa", "Publikasi marketplace", "Badge terverifikasi"] },
-    { plan: "PREMIUM", name: "Premium", description: "Untuk bisnis yang butuh jangkauan lebih", monthlyPrice: 99000, currency: "IDR", features: ["100 produk atau jasa", "Analitik lanjutan", "Tema toko kustom"] },
-  ],
-  faqs: [
-    { question: "Apa itu Plazo?", answer: "Plazo adalah ruang digital bagi bisnis untuk membuat toko, menyusun katalog produk atau jasa, dan menerima percakapan pelanggan." },
-    { question: "Apakah saya harus bisa coding?", answer: "Tidak. Plazo memberi fondasi toko dan katalog agar Anda bisa mulai tanpa membangun website sendiri." },
-    { question: "Apakah saya bisa menawarkan jasa?", answer: "Ya. Toko Plazo dirancang untuk produk maupun jasa profesional." },
-  ],
+  Check,
 };
 
-const iconMap = { BarChart3, Boxes, Building2, Coffee, Cpu, FileText, Globe2, GraduationCap, Heart, MessageCircle, Music, PenTool, ShieldCheck, ShoppingBag, Sparkles, Star, Store, Truck, Zap };
-const toneClasses: Record<string, string> = { blue: "bg-[rgb(var(--color-primary-rgb)/0.10)] text-[var(--color-primary)]", sky: "bg-[rgb(var(--color-primary-rgb)/0.14)] text-[var(--color-primary)]", indigo: "bg-[rgb(var(--color-primary-rgb)/0.18)] text-[var(--color-primary)]", cyan: "bg-[rgb(var(--color-primary-rgb)/0.22)] text-[var(--color-primary)]" };
-const getIcon = (name: string) => iconMap[name as keyof typeof iconMap] || Sparkles;
-const formatPlanPrice = (price: number, currency = "IDR") => price === 0 ? "Gratis" : new Intl.NumberFormat("id-ID", { style: "currency", currency, maximumFractionDigits: 0 }).format(price);
-const getPlanFeatures = (features: unknown) => Array.isArray(features) ? features.filter((feature): feature is string => typeof feature === "string") : [];
-const getInitials = (name: string) => name.split(" ").filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
-// Bento span untuk kartu benefit: kartu pertama lebih besar sebagai penanda visual.
-const benefitBentoSpans = ["md:col-span-4", "md:col-span-2", "md:col-span-3", "md:col-span-3"];
-const getBenefitSpan = (index: number) => benefitBentoSpans[index] || "md:col-span-2";
-const getSectionCopy = (items: Array<{ sectionEyebrow?: string; sectionHeading?: string; sectionDescription?: string }>, key: keyof typeof defaultSectionCopies): LandingSectionCopy => {
-  const copy = items[0];
-  const fallback = defaultSectionCopies[key];
-  return {
-    eyebrow: copy?.sectionEyebrow || fallback.eyebrow,
-    title: copy?.sectionHeading || fallback.title,
-    description: copy?.sectionDescription || fallback.description,
-  };
-};
+const formatPlanPrice = (price: number, currency = "IDR") =>
+  price === 0
+    ? "Gratis"
+    : new Intl.NumberFormat("id-ID", { style: "currency", currency, maximumFractionDigits: 0 }).format(price);
 
-function StorePreview() {
-  return (
-    <div className="plazo-preview plazo-surface plazo-surface-lg overflow-hidden">
-      <div className="plazo-awning" aria-hidden="true" />
-      <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
-        <div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-[10px] rounded-bl-[4px] bg-[var(--color-primary)] text-white"><Store className="h-4 w-4" /></span><div><p className="text-sm font-bold">Nara Studio</p><p className="text-[11px] text-slate-500">nama-bisnis.plazo.id</p></div></div>
-        <span className="plazo-badge">Toko aktif</span>
-      </div>
-      <div className="grid gap-3 p-4 sm:grid-cols-[1.25fr_0.75fr]">
-        <div className="rounded-2xl bg-[var(--color-primary)] p-5 text-white"><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/80">Tampilan toko</p><h2 className="mt-5 max-w-xs text-3xl font-semibold leading-tight tracking-[-0.045em]">Penawaran yang mudah dibaca pelanggan.</h2><div className="mt-8 flex items-center gap-2 text-xs text-white/75"><Globe2 className="h-4 w-4" /> nama-bisnis.plazo.id</div></div>
-        <div className="space-y-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-center justify-between text-xs font-bold"><span>Katalog</span><Boxes className="h-4 w-4 text-[var(--color-primary)]" /></div><div className="mt-4 h-2 w-4/5 rounded-full bg-slate-200" /><div className="mt-2 h-2 w-3/5 rounded-full bg-slate-100" /></div><div className="plazo-preview-message rounded-2xl rounded-bl-[4px] p-4"><div className="flex items-center justify-between text-xs font-bold text-slate-950"><span>Pesan baru</span><MessageCircle className="h-4 w-4 text-[var(--color-primary)]" /></div><p className="mt-3 text-sm font-semibold text-slate-950">Boleh konsultasi dulu?</p></div></div>
-      </div>
-      <div className="grid grid-cols-3 border-t border-slate-200 bg-white text-center text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500"><span className="border-r border-slate-200 px-2 py-3 text-[var(--color-primary)]">01 Toko</span><span className="border-r border-slate-200 px-2 py-3">02 Katalog</span><span className="px-2 py-3">03 Chat</span></div>
-    </div>
-  );
-}
+const getPlanFeatures = (features: unknown) =>
+  Array.isArray(features) ? features.filter((feature): feature is string => typeof feature === "string") : [];
 
-function HeroBanner({ banners }: { banners: CmsBanner[] }) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const banner = banners[currentIndex] || banners[0];
-
-  useEffect(() => {
-    setCurrentIndex((current) => Math.min(current, Math.max(banners.length - 1, 0)));
-    if (banners.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setCurrentIndex((current) => (current + 1) % banners.length), 6000);
-    return () => window.clearInterval(timer);
-  }, [banners.length]);
-
-  if (!banner) return <StorePreview />;
-
-  const goTo = (index: number) => setCurrentIndex((index + banners.length) % banners.length);
-
-  return (
-    <article className="relative min-h-[25rem] overflow-hidden rounded-3xl border border-[rgb(var(--color-primary-rgb)/0.22)] bg-slate-950 text-white shadow-[var(--plazo-shadow-lg)]">
-      {banner.imageUrl && <Image key={banner.id} src={banner.imageUrl} alt={banner.title || "Banner Plazo"} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />}
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(15_23_42/0.78),rgb(15_23_42/0.30),transparent)]" />
-      <div className="relative z-10 flex min-h-[25rem] max-w-md flex-col justify-end p-7 sm:p-10"><p className="text-xs font-bold uppercase tracking-[0.18em] text-white/80">Info dari Plazo</p><h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.05em] sm:text-4xl">{banner.title}</h2>{banner.subtitle && <p className="mt-4 leading-7 text-white/85">{banner.subtitle}</p>}{banner.buttonText && banner.buttonUrl && <Link href={banner.buttonUrl} rel={getExternalLinkRel(banner.buttonUrl)} className="plazo-btn plazo-btn--ghost mt-7 w-fit border-transparent bg-white text-[var(--color-primary)] hover:border-transparent hover:text-[var(--color-primary)]">{banner.buttonText}<ArrowRight className="h-4 w-4" /></Link>}</div>
-      {banners.length > 1 && <>
-        <button type="button" aria-label="Banner sebelumnya" onClick={() => goTo(currentIndex - 1)} className="absolute left-4 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-slate-950/40 text-white backdrop-blur transition hover:bg-slate-950/70 sm:left-5"><ChevronLeft className="h-5 w-5" /></button>
-        <button type="button" aria-label="Banner berikutnya" onClick={() => goTo(currentIndex + 1)} className="absolute right-4 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-slate-950/40 text-white backdrop-blur transition hover:bg-slate-950/70 sm:right-5"><ChevronRight className="h-5 w-5" /></button>
-        <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/25 bg-slate-950/40 px-3 py-2 backdrop-blur">
-          {banners.map((item, index) => <button key={item.id} type="button" aria-label={"Tampilkan banner " + (index + 1)} aria-current={index === currentIndex} onClick={() => goTo(index)} className={"h-2.5 rounded-full transition " + (index === currentIndex ? "w-7 bg-white" : "w-2.5 bg-white/55 hover:bg-white/85")} />)}
-        </div>
-      </>}
-    </article>
-  );
-}
-
-export default function LandingPage() {
+export default function MarketplaceHomePage() {
   const pageRef = useRef<HTMLElement>(null);
-  const [content, setContent] = useState(defaultContent);
-  const [sellerLogos, setSellerLogos] = useState<LandingSeller[]>([]);
-  const [banners, setBanners] = useState<CmsBanner[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [trendingStores, setTrendingStores] = useState<TrendingStore[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [stats, setStats] = useState<HomepageData["stats"] | null>(null);
+  const [plans, setPlans] = useState<LandingPlan[]>(DEFAULT_PLANS);
+  const [steps, setSteps] = useState<LandingStep[]>(DEFAULT_STEPS);
+  const [advantages, setAdvantages] = useState<LandingAdvantage[]>(DEFAULT_ADVANTAGES);
+  const [benefits, setBenefits] = useState<LandingBenefit[]>(DEFAULT_BENEFITS);
+  const [testimonials, setTestimonials] = useState<LandingTestimonial[]>(DEFAULT_TESTIMONIALS);
+  const [faqs, setFaqs] = useState<LandingFaq[]>(DEFAULT_FAQS);
+  const [hero, setHero] = useState<LandingHero | null>(null);
+  const [expandedFaq, setExpandedFaq] = useState<string | null>(null);
+  const [feedTab, setFeedTab] = useState<"products" | "services">("products");
 
+  // ── Muat data homepage (kategori populer, toko laris, feed produk & jasa) ──
   useEffect(() => {
     let active = true;
-    marketplaceApi.getLandingContent().then(({ data }) => {
+    const load = async () => {
+      const [homeRes, productsRes, servicesRes, categoriesRes, landingRes] =
+        await Promise.allSettled([
+          marketplaceApi.getHomepage(),
+          marketplaceApi.getProducts({ sortBy: "newest", limit: 12 }),
+          marketplaceApi.getServices({ sortBy: "popular", limit: 12 }),
+          marketplaceApi.getCategories(undefined, "popular"),
+          marketplaceApi.getLandingContent(),
+        ]);
       if (!active) return;
-      const raw = (data?.data || data) as Partial<LandingContent>;
-      setContent((current) => ({
-        hero: raw.hero ? { ...current.hero, ...raw.hero } : current.hero,
-        benefits: Array.isArray(raw.benefits) && raw.benefits.length ? raw.benefits : current.benefits,
-        steps: Array.isArray(raw.steps) && raw.steps.length ? raw.steps : current.steps,
-        advantages: Array.isArray(raw.advantages) && raw.advantages.length ? raw.advantages : current.advantages,
-        testimonials: Array.isArray(raw.testimonials) && raw.testimonials.length ? raw.testimonials : current.testimonials,
-        plans: Array.isArray(raw.plans) && raw.plans.length ? raw.plans : current.plans,
-        faqs: Array.isArray(raw.faqs) && raw.faqs.length ? raw.faqs : current.faqs,
-      }));
-    }).catch(() => undefined);
-    return () => { active = false; };
+
+      const home = homeRes.status === "fulfilled" ? homeRes.value.data : undefined;
+      if (home) {
+        setTrendingStores(Array.isArray(home.trendingStores) ? home.trendingStores : []);
+        setStats(home.stats ?? null);
+      }
+
+      const newestProducts =
+        productsRes.status === "fulfilled" ? productsRes.value.data?.data ?? [] : [];
+      const popularServices =
+        servicesRes.status === "fulfilled" ? servicesRes.value.data?.data ?? [] : [];
+      setProducts(newestProducts.length ? newestProducts : home?.featuredProducts ?? []);
+      setServices(popularServices.length ? popularServices : home?.featuredServices ?? []);
+
+      if (categoriesRes.status === "fulfilled") {
+        const payload = categoriesRes.value.data as
+          | { categories?: Category[] }
+          | Category[];
+        const flat = Array.isArray(payload) ? payload : payload?.categories ?? [];
+        const ranked = flat
+          .filter((cat) => (cat._count?.products ?? 0) + (cat._count?.services ?? 0) > 0)
+          .slice(0, 8);
+        setCategories(ranked.length ? ranked : (home?.categories ?? []).slice(0, 8));
+      }
+
+      if (landingRes.status === "fulfilled") {
+        const raw = (landingRes.value.data?.data || landingRes.value.data) as {
+          hero?: LandingHero | null;
+          benefits?: LandingBenefit[];
+          steps?: LandingStep[];
+          advantages?: LandingAdvantage[];
+          testimonials?: LandingTestimonial[];
+          faqs?: LandingFaq[];
+          plans?: LandingPlan[];
+        };
+        if (raw?.hero) setHero(raw.hero);
+        if (Array.isArray(raw?.benefits) && raw.benefits.length) setBenefits(raw.benefits);
+        if (Array.isArray(raw?.steps) && raw.steps.length) setSteps(raw.steps);
+        if (Array.isArray(raw?.advantages) && raw.advantages.length) setAdvantages(raw.advantages);
+        if (Array.isArray(raw?.testimonials) && raw.testimonials.length) setTestimonials(raw.testimonials);
+        if (Array.isArray(raw?.faqs) && raw.faqs.length) setFaqs(raw.faqs);
+        if (Array.isArray(raw?.plans) && raw.plans.length) setPlans(raw.plans);
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    marketplaceApi.getCmsBanners("homepage_hero").then(({ data }) => {
-      if (!active) return;
-      const raw = (data?.data || data) as CmsBanner[] | { banners?: CmsBanner[] };
-      const banners = Array.isArray(raw) ? raw : Array.isArray(raw.banners) ? raw.banners : [];
-      setBanners(banners);
-    }).catch(() => undefined);
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    marketplaceApi.getSellers({ page: 1, limit: 12 }).then(({ data }) => {
-      if (!active) return;
-      const payload = (data?.data || data) as { data?: LandingSeller[] } | LandingSeller[];
-      const sellers = Array.isArray(payload) ? payload : Array.isArray(payload.data) ? payload.data : [];
-      setSellerLogos(sellers.filter((seller) => seller.name?.trim()));
-    }).catch(() => undefined);
-    return () => { active = false; };
-  }, []);
-
+  // ── Reveal on scroll ──
   useEffect(() => {
     const page = pageRef.current;
     if (!page) return;
-
     const targets = Array.from(page.querySelectorAll<HTMLElement>("[data-plazo-reveal]"));
     const show = (target: HTMLElement) => target.classList.add("is-visible");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -217,131 +216,500 @@ export default function LandingPage() {
       targets.forEach(show);
       return;
     }
-
     page.classList.add("plazo-motion-ready");
     const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        show(entry.target as HTMLElement);
-        observer.unobserve(entry.target);
-      }),
+      (entries) =>
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          show(entry.target as HTMLElement);
+          observer.unobserve(entry.target);
+        }),
       { threshold: 0.16, rootMargin: "0px 0px -48px" },
     );
-
     targets.forEach((target) => observer.observe(target));
     return () => {
       observer.disconnect();
       page.classList.remove("plazo-motion-ready");
     };
-  }, [banners.length, sellerLogos.length]);
+  }, [categories.length, trendingStores.length, products.length, services.length]);
 
-  const benefitCopy = getSectionCopy(content.benefits, "benefits");
-  const stepsCopy = getSectionCopy(content.steps, "steps");
-  const advantagesCopy = getSectionCopy(content.advantages, "advantages");
-  const testimonialsCopy = getSectionCopy(content.testimonials, "testimonials");
+  const feedItems = feedTab === "products" ? products : services;
+  const heroTitle = hero?.title ?? "Buat toko.";
+  const heroTitleAccent = hero?.titleAccent ?? "Beri bisnis Anda arah.";
+  const heroDescription =
+    hero?.description ??
+    "Plazo menyatukan toko, katalog, dan percakapan pelanggan agar bisnis Anda hadir dengan lebih jelas sejak awal.";
 
   return (
-    <main ref={pageRef} className="overflow-hidden bg-[rgb(var(--color-primary-rgb)/0.035)] text-slate-950">
-      <section className="border-b border-slate-200 bg-[rgb(var(--color-primary-rgb)/0.035)]">
-        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10 lg:py-20">
-          <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-end lg:gap-20">
-            <div className="plazo-reveal pb-2">
-              <p className="inline-flex items-center gap-2 border-l-2 border-[var(--color-primary)] pl-3 text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">{content.hero.eyebrow}</p>
-              <h1 className="mt-7 max-w-2xl text-5xl font-semibold leading-[0.98] tracking-[-0.065em] text-slate-950 sm:text-6xl lg:text-7xl">{content.hero.title}<br />{content.hero.titleAccent}</h1>
-              <p className="mt-7 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">{content.hero.description}</p>
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <Link href="/register?role=SELLER" className="plazo-btn plazo-btn--primary group">
-                  <span>Buat toko gratis</span><ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-                </Link>
-                <Link href="/#cara-kerja" className="plazo-btn plazo-btn--ghost">Lihat alurnya</Link>
-              </div>
-              <div className="mt-8 flex items-center gap-3 text-sm font-medium text-slate-500"><ShieldCheck className="h-4 w-4 text-[var(--color-primary)]" /> Mulai untuk produk, jasa, maupun bisnis kreatif.</div>
+    <main ref={pageRef} className="overflow-hidden bg-[var(--ds-bg-secondary)] text-[var(--ds-text-default)]">
+      {/* ── 1. Compact Hero + Global Search ── */}
+      <section className="border-b border-[var(--ds-border-default)] bg-gradient-to-b from-[rgb(var(--color-primary-rgb)/0.08)] to-[var(--ds-bg-secondary)]">
+        <div className="mx-auto max-w-4xl px-5 py-8 text-center sm:px-8 lg:py-12">
+          <div className="plazo-reveal">
+            <p className="inline-flex items-center gap-2 rounded-full border border-[rgb(var(--color-primary-rgb)/0.25)] bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.15em] text-[var(--color-primary)]">
+              <Zap className="h-3.5 w-3.5" /> Marketplace produk &amp; jasa
+            </p>
+            <h1 className="mx-auto mt-4 max-w-2xl text-3xl font-semibold leading-tight tracking-[-0.04em] sm:text-4xl lg:text-5xl">
+              Temukan produk &amp; jasa dari toko terbaik di Plazo
+            </h1>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--ds-text-secondary)] sm:text-base">
+              Cari, bandingkan, dan hubungi penjual langsung. Untuk pemilik bisnis, buka toko gratis
+              dalam beberapa menit.
+            </p>
+
+            <div className="mt-6 text-left">
+              <MarketplaceSearch popularTags={POPULAR_TAGS} />
             </div>
 
-            <HeroBanner banners={banners} />
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-sm">
+              <Link href="/register?role=SELLER" className="plazo-btn plazo-btn--primary">
+                Buka Toko Gratis <ArrowRight className="h-4 w-4" />
+              </Link>
+              {stats && (
+                <span className="text-[var(--ds-text-secondary)]">
+                  {stats.totalProducts.toLocaleString("id-ID")} produk •{" "}
+                  {stats.totalServices.toLocaleString("id-ID")} jasa •{" "}
+                  {stats.totalSellers.toLocaleString("id-ID")} toko
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </section>
 
+      {/* ── 2. Katalog Produk Teratas (6 grid) ── */}
+      <section className="border-b border-[var(--ds-border-default)] bg-white">
+        <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
+          <div data-plazo-reveal className="plazo-scroll-reveal mb-6 flex items-end justify-between gap-4">
+            <div>
+              <h2 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.03em] sm:text-2xl">
+                <Store className="h-5 w-5 text-[var(--color-primary)]" />
+                Katalog Produk Teratas
+              </h2>
+              <p className="mt-1 text-sm text-[var(--ds-text-secondary)]">
+                Pilihan produk unggulan dari seller terpercaya.
+              </p>
+            </div>
+          </div>
 
-      {sellerLogos.length > 0 && (
-      <section aria-label="Identitas toko" className="border-b border-slate-200 bg-white px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
-        <div data-plazo-reveal className="plazo-scroll-reveal mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.86fr_1.14fr] lg:items-center">
-          <StorePreview />
-          <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">Identitas toko</p><h2 className="mt-3 max-w-xl text-3xl font-semibold tracking-[-0.045em] text-slate-950 sm:text-4xl">Setiap toko bisa tampil dengan karakternya sendiri.</h2><p className="mt-4 max-w-xl leading-7 text-slate-600">Lihat bisnis yang sudah memakai Plazo sebagai ruang untuk memperkenalkan penawarannya.</p><div className="plazo-logo-ticker mt-8"><div className="plazo-logo-track">{[...sellerLogos, ...sellerLogos].map((seller, index) => <div key={seller.name + "-" + index} className="plazo-logo-chip">{seller.logo ? <Image src={seller.logo} alt="" width={36} height={36} className="plazo-logo-mark object-contain" /> : <span className="plazo-logo-mark">{getInitials(seller.name)}</span>}<span>{seller.name}</span></div>)}</div></div></div>
-        </div>
-      </section>
-      )}
+          <div
+            data-plazo-reveal
+            className="plazo-scroll-reveal grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6"
+          >
+            {products.length > 0
+              ? products.slice(0, 6).map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))
+              : Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={`slot-${i}`}
+                    className="flex flex-col overflow-hidden rounded-ds-md border border-dashed border-[var(--ds-border-default)] bg-[var(--ds-bg-secondary)]"
+                  >
+                    <div className="aspect-square w-full animate-pulse bg-[var(--ds-border-default)]" />
+                    <div className="space-y-2 p-3">
+                      <div className="h-3 w-3/4 rounded-full bg-[var(--ds-border-default)]" />
+                      <div className="h-3 w-1/2 rounded-full bg-[var(--ds-border-default)]" />
+                    </div>
+                  </div>
+                ))}
+          </div>
 
-      <section id="benefit" className="scroll-mt-24 bg-white">
-        <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28">
-          <div data-plazo-reveal className="plazo-scroll-reveal grid gap-8 border-b border-slate-200 pb-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">{benefitCopy.eyebrow}</p><div><h2 className="max-w-3xl text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">{benefitCopy.title}</h2><p className="mt-4 max-w-2xl leading-7 text-slate-600">{benefitCopy.description}</p></div></div>
-          <div data-plazo-reveal className="plazo-scroll-reveal plazo-scroll-delay-1 grid gap-4 md:grid-cols-6">
-            {content.benefits.map((benefit, index) => {
-              const Icon = getIcon(benefit.icon);
-              const featured = index === 0;
-              const tinted = index === 1;
-              const cardClass = "plazo-surface plazo-lift flex flex-col gap-4 " + getBenefitSpan(index) +
-                (featured ? " plazo-surface-lg bg-[var(--color-primary)] p-9 text-white" : tinted ? " bg-[rgb(var(--color-accent-rgb)/0.14)] p-7" : " p-7");
-              return (
-                <article key={benefit.id || benefit.title} className={cardClass}>
-                  <div className={"grid h-14 w-14 place-items-center " + (featured ? "plazo-icon-orb-dark rounded-2xl border border-white/25 bg-white/10 text-white" : "plazo-icon-orb rounded-2xl " + (toneClasses[benefit.tone] || toneClasses.blue))}><Icon className="h-6 w-6" /></div>
-                  <p className={"text-xs font-bold uppercase tracking-[0.15em] " + (featured ? "text-white/75" : "text-slate-400")}>{benefit.label}</p>
-                  <h3 className={"text-xl font-semibold tracking-[-0.03em] " + (featured ? "text-2xl text-white" : "")}>{benefit.title}</h3>
-                  <p className={"mt-auto text-sm leading-6 " + (featured ? "text-white/80" : "text-slate-600")}>{benefit.description}</p>
-                </article>
-              );
-            })}
+          <div data-plazo-reveal className="plazo-scroll-reveal mt-8 flex justify-center">
+            <Link href="/products" className="plazo-btn plazo-btn--ghost">
+              Lihat Katalog lainnya <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </section>
 
+      {/* ── 3. Buat toko. Beri bisnis Anda arah. (marketing hero) ── */}
+      <section className="border-b border-[var(--ds-border-default)] bg-white">
+        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+            <div data-plazo-reveal className="plazo-scroll-reveal">
+              {hero?.eyebrow && (
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">
+                  {hero.eyebrow}
+                </p>
+              )}
+              <h2 className="mt-3 text-4xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-5xl">
+                {heroTitle}{" "}
+                <span className="text-[var(--color-primary)]">{heroTitleAccent}</span>
+              </h2>
+              <p className="mt-5 max-w-xl text-base leading-7 text-[var(--ds-text-secondary)]">
+                {heroDescription}
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link href="/register?role=SELLER" className="plazo-btn plazo-btn--primary">
+                  Buat toko gratis <ArrowRight className="h-4 w-4" />
+                </Link>
+                <a href="#cara-kerja" className="plazo-btn plazo-btn--ghost">
+                  Lihat alurnya
+                </a>
+              </div>
+            </div>
 
-      <section id="cara-kerja" className="scroll-mt-24 bg-[var(--color-primary)] text-white">
-        <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28">
-          <div data-plazo-reveal className="plazo-scroll-reveal">
-            <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-[0.18em] text-white/80">{stepsCopy.eyebrow}</p><h2 className="mt-5 text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">{stepsCopy.title}</h2><p className="mt-5 leading-7 text-white/80">{stepsCopy.description}</p></div>
-            <ol className="mt-14 grid gap-12 sm:grid-cols-3 sm:gap-8">
-              {content.steps.map((step, index) => {
-                const Icon = getIcon(step.icon);
+            {/* Store preview card */}
+            <div data-plazo-reveal className="plazo-scroll-reveal">
+              <div className="plazo-surface plazo-surface-lg plazo-lift overflow-hidden">
+                <div className="plazo-awning" />
+                <div className="p-5 sm:p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-11 w-11 place-items-center rounded-ds-md bg-[rgb(var(--color-primary-rgb)/0.12)] text-[var(--color-primary)]">
+                        <Store className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="font-semibold">Nara Studio</p>
+                        <p className="text-xs text-[var(--ds-text-tertiary)]">nama-bisnis.plazo.id</p>
+                      </div>
+                    </div>
+                    <span className="plazo-badge">Toko aktif</span>
+                  </div>
+
+                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-ds-lg bg-[var(--color-primary)] p-5 text-white">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/70">
+                        Tampilan Toko
+                      </p>
+                      <p className="mt-3 text-lg font-semibold leading-snug">
+                        Penawaran yang mudah dibaca pelanggan.
+                      </p>
+                      <p className="mt-4 flex items-center gap-1.5 text-xs text-white/80">
+                        <Store className="h-3.5 w-3.5" /> nama-bisnis.plazo.id
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-3">
+                      <div className="rounded-ds-lg border border-[var(--ds-border-default)] bg-[var(--ds-bg-secondary)] p-4">
+                        <p className="text-xs font-semibold text-[var(--ds-text-secondary)]">Katalog</p>
+                        <div className="mt-3 space-y-2">
+                          <div className="h-2.5 w-full rounded-full bg-[var(--ds-border-default)]" />
+                          <div className="h-2.5 w-2/3 rounded-full bg-[var(--ds-border-default)]" />
+                        </div>
+                      </div>
+                      <div className="rounded-ds-lg border border-[var(--ds-border-default)] bg-white p-3">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-semibold text-[var(--ds-text-secondary)]">Pesan baru</p>
+                          <MessageCircle className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                        </div>
+                        <p className="mt-2 text-sm">Boleh konsultasi dulu?</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 4. Benefit ── */}
+      {benefits.length > 0 && (
+        <section className="border-b border-[var(--ds-border-default)] bg-white">
+          <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
+            <div
+              data-plazo-reveal
+              className="plazo-scroll-reveal grid divide-y divide-[var(--ds-border-default)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
+            >
+              {benefits.slice(0, 4).map((benefit) => {
+                const Icon = (benefit.icon && BENEFIT_ICON_MAP[benefit.icon]) || Truck;
                 return (
-                  <li key={step.id || step.title} className="relative">
-                    {index < content.steps.length - 1 && <span aria-hidden="true" className="plazo-step-connector absolute left-[52px] right-[-2rem] top-[21px] hidden sm:block" />}
-                    <span className="plazo-step-marker relative z-10">{index + 1}</span>
-                    <h3 className="mt-6 flex items-center gap-2 text-xl font-semibold"><Icon className="h-5 w-5 text-white/80" />{step.title}</h3>
-                    <p className="mt-2 max-w-sm text-sm leading-6 text-white/80">{step.description}</p>
-                  </li>
+                  <div
+                    key={benefit.id || benefit.title}
+                    className="flex items-center justify-center gap-3 px-4 py-6 sm:py-8"
+                  >
+                    <Icon className="h-8 w-8 shrink-0 text-[var(--color-primary)]" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">{benefit.label || benefit.title}</p>
+                      <p className="text-xs text-[var(--ds-text-secondary)]">{benefit.description}</p>
+                    </div>
+                  </div>
                 );
               })}
-            </ol>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── 5. Kategori Paling Banyak Dicari ── */}
+      {categories.length > 0 && (
+        <section className="bg-[var(--ds-bg-secondary)]">
+          <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
+            <div data-plazo-reveal className="plazo-scroll-reveal mb-6 flex items-end justify-between gap-4">
+              <div>
+                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.03em] sm:text-2xl">
+                  <LayoutGrid className="h-5 w-5 text-[var(--color-primary)]" />
+                  Kategori Paling Banyak Dicari
+                </h2>
+                <p className="mt-1 text-sm text-[var(--ds-text-secondary)]">
+                  Telusuri produk fisik/digital dan jasa vendor yang sedang populer.
+                </p>
+              </div>
+            </div>
+            <div
+              data-plazo-reveal
+              className="plazo-scroll-reveal grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+            >
+              {categories.map((category) => (
+                <CategoryCard key={category.id} category={category} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── 6. Toko yang Sedang Laris ── */}
+      {trendingStores.length > 0 && (
+        <section className="bg-white">
+          <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
+            <div data-plazo-reveal className="plazo-scroll-reveal mb-6 flex items-end justify-between gap-4">
+              <div>
+                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.03em] sm:text-2xl">
+                  <TrendingUp className="h-5 w-5 text-[var(--color-primary)]" />
+                  Toko yang Sedang Laris
+                </h2>
+                <p className="mt-1 text-sm text-[var(--ds-text-secondary)]">
+                  Toko terverifikasi dengan listing unggulan pilihan.
+                </p>
+              </div>
+              <Link
+                href="/products"
+                className="hidden shrink-0 items-center gap-1 text-sm font-semibold text-[var(--color-primary)] hover:underline sm:inline-flex"
+              >
+                Jelajahi marketplace <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div
+              data-plazo-reveal
+              className="plazo-scroll-reveal grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            >
+              {trendingStores.slice(0, 8).map((store) => (
+                <StoreCard key={store.id} store={store} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── 7. Produk & Jasa Pilihan / Terbaru ── */}
+      {(products.length > 0 || services.length > 0) && (
+        <section className="bg-[var(--ds-bg-secondary)]">
+          <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
+            <div data-plazo-reveal className="plazo-scroll-reveal mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.03em] sm:text-2xl">
+                <Store className="h-5 w-5 text-[var(--color-primary)]" />
+                Produk &amp; Jasa Pilihan
+              </h2>
+              <div className="inline-flex rounded-ds-md border border-[var(--ds-border-default)] bg-white p-1">
+                <button
+                  type="button"
+                  onClick={() => setFeedTab("products")}
+                  aria-pressed={feedTab === "products"}
+                  className={
+                    "rounded-ds-sm px-4 py-1.5 text-sm font-medium transition-colors " +
+                    (feedTab === "products"
+                      ? "bg-[var(--color-primary)] text-white shadow-ds-base"
+                      : "text-[var(--ds-text-secondary)]")
+                  }
+                >
+                  Produk Terbaru
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFeedTab("services")}
+                  aria-pressed={feedTab === "services"}
+                  className={
+                    "rounded-ds-sm px-4 py-1.5 text-sm font-medium transition-colors " +
+                    (feedTab === "services"
+                      ? "bg-[var(--color-primary)] text-white shadow-ds-base"
+                      : "text-[var(--ds-text-secondary)]")
+                  }
+                >
+                  Jasa Vendor Populer
+                </button>
+              </div>
+            </div>
+
+            <div
+              data-plazo-reveal
+              className="plazo-scroll-reveal grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+            >
+              {feedTab === "products"
+                ? products.slice(0, 12).map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))
+                : services.slice(0, 12).map((service) => (
+                    <ServiceCard key={service.id} service={service} />
+                  ))}
+              {feedItems.length === 0 && (
+                <p className="col-span-full rounded-ds-lg border border-dashed border-[var(--ds-border-default)] py-10 text-center text-sm text-[var(--ds-text-secondary)]">
+                  Belum ada listing untuk ditampilkan.
+                </p>
+              )}
+            </div>
+
+            <div data-plazo-reveal className="plazo-scroll-reveal mt-8 flex flex-wrap justify-center gap-3">
+              <Link href="/products" className="plazo-btn plazo-btn--primary">
+                Lihat Semua Produk <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link href="/services" className="plazo-btn plazo-btn--ghost">
+                Cari Jasa Vendor <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── 8. Punya Bisnis? Buka Toko di Plazo ── */}
+      <section id="buka-toko" className="scroll-mt-24 border-t border-[var(--ds-border-default)] bg-white">
+        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+          <div data-plazo-reveal className="plazo-scroll-reveal text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">
+              Untuk pemilik bisnis
+            </p>
+            <h2 className="mx-auto mt-3 max-w-2xl text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">
+              Punya Bisnis? Buka Toko di Plazo
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--ds-text-secondary)]">
+              Mulai gratis, kelola produk dan jasa, lalu ubah pengunjung menjadi pelanggan.
+            </p>
+          </div>
+
+          {/* Keunggulan */}
+          <div className="mt-12">
+            <h3 className="mb-5 text-center text-lg font-semibold tracking-[-0.03em]">Keunggulan Plazo</h3>
+            <div
+              data-plazo-reveal
+              className="plazo-scroll-reveal grid gap-4 sm:grid-cols-3"
+            >
+              {advantages.slice(0, 3).map((advantage) => (
+                <article
+                  key={advantage.id || advantage.title}
+                  className="rounded-ds-lg border border-[var(--ds-border-default)] bg-[var(--ds-bg-secondary)] p-5 shadow-ds-base"
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-ds-md bg-[rgb(var(--color-primary-rgb)/0.10)] text-[var(--color-primary)]">
+                    <Check className="h-5 w-5" />
+                  </span>
+                  <h4 className="mt-3 font-semibold">{advantage.title}</h4>
+                  <p className="mt-1 text-sm leading-6 text-[var(--ds-text-secondary)]">
+                    {advantage.description}
+                  </p>
+                </article>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-
-      <section id="keunggulan" className="scroll-mt-24 bg-[rgb(var(--color-primary-rgb)/0.08)]">
-        <div data-plazo-reveal className="plazo-scroll-reveal mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:px-10 lg:py-28">
-          <div className="border-l-2 border-[var(--color-primary)] pl-6"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">{advantagesCopy.eyebrow}</p><h2 className="mt-5 text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">{advantagesCopy.title}</h2><p className="mt-5 max-w-md leading-7 text-slate-600">{advantagesCopy.description}</p></div>
-          <div className="plazo-surface plazo-surface-lg p-2"><div className="divide-y divide-slate-200">{content.advantages.map((advantage, index) => <article key={advantage.id || advantage.title} className="grid gap-4 p-5 sm:grid-cols-[2rem_1fr]"><span className="grid h-8 w-8 place-items-center rounded-full bg-[rgb(var(--color-primary-rgb)/0.12)] text-sm font-bold text-[var(--color-primary)]">{String(index + 1).padStart(2, "0")}</span><div><h3 className="font-semibold tracking-[-0.02em]">{advantage.title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{advantage.description}</p></div></article>)}</div></div>
+      {/* ── 9. Cara Kerja ── */}
+      <section id="cara-kerja" className="scroll-mt-24 border-t border-[var(--ds-border-default)] bg-[var(--ds-bg-secondary)]">
+        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+          <div data-plazo-reveal className="plazo-scroll-reveal text-center">
+            <h2 className="text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">Cara Kerja</h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--ds-text-secondary)]">
+              Tiga langkah sederhana untuk mulai berjualan di Plazo.
+            </p>
+          </div>
+          <div
+            data-plazo-reveal
+            className="plazo-scroll-reveal mt-10 grid gap-6 sm:grid-cols-3"
+          >
+            {steps.slice(0, 3).map((step, index) => (
+              <div key={step.id || step.title} className="relative flex gap-3">
+                <span className="plazo-step-marker shrink-0">{index + 1}</span>
+                <div>
+                  <h3 className="font-semibold leading-tight">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-[var(--ds-text-secondary)]">
+                    {step.description}
+                  </p>
+                </div>
+                {index < 2 && (
+                  <div className="plazo-step-connector absolute left-11 top-1/2 hidden w-[calc(100%-3rem)] -translate-y-1/2 sm:block" />
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section id="harga" className="scroll-mt-24 border-y border-slate-200 bg-white">
-        <div data-plazo-reveal className="plazo-scroll-reveal mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28">
-          <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">Harga</p><h2 className="mt-5 text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">Pilih ruang tumbuh yang sesuai dengan bisnis Anda.</h2><p className="mt-5 leading-7 text-slate-600">Mulai gratis, lalu tingkatkan saat kebutuhan toko Anda berkembang.</p></div>
-          <div className="mt-12 grid gap-5 lg:grid-cols-3">
-            {content.plans.map((plan) => {
+      {/* ── 10. Harga ── */}
+      <section id="harga" className="scroll-mt-24 border-t border-[var(--ds-border-default)] bg-white">
+        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+          <div data-plazo-reveal className="plazo-scroll-reveal text-center">
+            <h2 className="text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">Pilihan Paket Harga</h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--ds-text-secondary)]">
+              Pilih paket yang sesuai dengan tahap bisnis Anda.
+            </p>
+          </div>
+          <div
+            data-plazo-reveal
+            className="plazo-scroll-reveal mt-10 grid gap-4 lg:grid-cols-3"
+          >
+            {plans.slice(0, 3).map((plan) => {
               const features = getPlanFeatures(plan.features);
               const isFeatured = Boolean(plan.badge);
               return (
-                <article key={plan.id || plan.plan || plan.name} className={"relative flex flex-col rounded-2xl border p-6 " + (isFeatured ? "border-transparent bg-[var(--color-primary)] text-white shadow-[var(--plazo-shadow-lg)] lg:-translate-y-3 rounded-3xl" : "plazo-lift border-slate-200 bg-white")}>
-                  {plan.badge && <span className="absolute left-6 top-0 -translate-y-1/2 rounded-full bg-[var(--color-accent)] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#1a1503] shadow-[0_8px_18px_rgb(var(--color-primary-rgb)/0.25)]">{plan.badge}</span>}
-                  <p className={"text-xs font-bold uppercase tracking-[0.16em] " + (isFeatured ? "text-white/75" : "text-slate-400")}>{plan.name}</p>
-                  <p className="mt-5 text-4xl font-semibold tracking-[-0.05em]">{formatPlanPrice(plan.monthlyPrice, plan.currency)}</p>
-                  <p className={"mt-2 text-sm " + (isFeatured ? "text-white/80" : "text-slate-500")}>{plan.monthlyPrice === 0 ? "untuk mulai" : "per bulan"}</p>
-                  <p className={"mt-6 min-h-12 text-sm leading-6 " + (isFeatured ? "text-white/80" : "text-slate-600")}>{plan.description || "Paket untuk kebutuhan bisnis Anda."}</p>
-                  <ul className={"mt-7 space-y-3 border-t pt-6 text-sm " + (isFeatured ? "border-white/20 text-white" : "border-slate-200 text-slate-700")}>{features.slice(0, 4).map((feature) => <li key={feature} className="flex gap-2"><Check className={"mt-0.5 h-4 w-4 shrink-0 " + (isFeatured ? "text-white" : "text-[var(--color-primary)]")} />{feature}</li>)}</ul>
-                  <Link href="/register?role=SELLER" className={"plazo-btn mt-8 " + (isFeatured ? "bg-white text-[var(--color-primary)] hover:border-transparent" : "plazo-btn--ghost") + " border-[var(--color-primary)] text-[var(--color-primary)]"}>Pilih {plan.name}<ArrowRight className="ml-1 h-4 w-4" /></Link>
+                <article
+                  key={plan.id || plan.plan || plan.name}
+                  className={
+                    "relative flex flex-col rounded-ds-lg border p-6 " +
+                    (isFeatured
+                      ? "border-transparent bg-[var(--color-primary)] text-white shadow-ds-large"
+                      : "border-[var(--ds-border-default)] bg-[var(--ds-bg-secondary)]")
+                  }
+                >
+                  {plan.badge && (
+                    <span className="absolute left-6 top-0 -translate-y-1/2 rounded-full bg-[var(--color-accent)] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#1a1503]">
+                      {plan.badge}
+                    </span>
+                  )}
+                  <p
+                    className={
+                      "text-xs font-bold uppercase tracking-[0.16em] " +
+                      (isFeatured ? "text-white/75" : "text-[var(--ds-text-tertiary)]")
+                    }
+                  >
+                    {plan.name}
+                  </p>
+                  <p className="mt-4 text-3xl font-semibold tracking-[-0.04em]">
+                    {formatPlanPrice(plan.monthlyPrice, plan.currency)}
+                  </p>
+                  <p
+                    className={
+                      "mt-1 text-sm " + (isFeatured ? "text-white/80" : "text-[var(--ds-text-secondary)]")
+                    }
+                  >
+                    {plan.monthlyPrice === 0 ? "untuk mulai" : "per bulan"}
+                  </p>
+                  <ul
+                    className={
+                      "mt-5 space-y-2 border-t pt-5 text-sm " +
+                      (isFeatured ? "border-white/20" : "border-[var(--ds-border-default)]")
+                    }
+                  >
+                    {features.slice(0, 4).map((feature) => (
+                      <li key={feature} className="flex gap-2">
+                        <Check
+                          className={
+                            "mt-0.5 h-4 w-4 shrink-0 " +
+                            (isFeatured ? "text-white" : "text-[var(--color-primary)]")
+                          }
+                        />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href="/register?role=SELLER"
+                    className={
+                      "mt-6 inline-flex items-center justify-center gap-1 rounded-ds-md px-4 py-2.5 text-sm font-semibold transition-colors " +
+                      (isFeatured
+                        ? "bg-white text-[var(--color-primary)] hover:bg-white/90"
+                        : "border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[rgb(var(--color-primary-rgb)/0.06)]")
+                    }
+                  >
+                    Pilih {plan.name} <ArrowRight className="h-4 w-4" />
+                  </Link>
                 </article>
               );
             })}
@@ -349,13 +717,96 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section id="testimoni" className="scroll-mt-24 bg-[rgb(var(--color-primary-rgb)/0.06)]">
-        <div data-plazo-reveal className="plazo-scroll-reveal mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28"><div className="grid gap-8 border-b border-[rgb(var(--color-primary-rgb)/0.2)] pb-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">{testimonialsCopy.eyebrow}</p><div><h2 className="max-w-3xl text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">{testimonialsCopy.title}</h2><p className="mt-4 max-w-2xl leading-7 text-slate-600">{testimonialsCopy.description}</p></div></div><div className="mt-10 grid gap-4 lg:grid-cols-3">{content.testimonials.map((testimonial, index) => <figure key={testimonial.id || testimonial.title} className={"plazo-surface flex min-h-64 flex-col p-6 " + (index === 0 ? "rounded-3xl border-transparent bg-[rgb(var(--color-primary-rgb)/0.08)]" : "rounded-2xl")}><blockquote className="text-lg font-medium leading-8 tracking-[-0.025em] text-slate-800">“{testimonial.description}”</blockquote><figcaption className="mt-auto flex items-center gap-3 border-t border-slate-200 pt-5"><span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--color-primary)] text-xs font-bold tracking-wide text-white">{getInitials(testimonial.title)}</span><div><p className="font-semibold text-slate-950">{testimonial.title}</p>{testimonial.label && <p className="mt-1 text-sm text-slate-500">{testimonial.label}</p>}</div></figcaption></figure>)}</div></div>
-      </section>
+      {/* ── 11. Testimoni ── */}
+      {testimonials.length > 0 && (
+        <section className="border-t border-[var(--ds-border-default)] bg-[var(--ds-bg-secondary)]">
+          <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+            <div data-plazo-reveal className="plazo-scroll-reveal text-center">
+              <h2 className="text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">Testimoni Seller</h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--ds-text-secondary)]">
+                Cerita dari seller yang sudah merasakan manfaat berjualan di Plazo.
+              </p>
+            </div>
+            <div
+              data-plazo-reveal
+              className="plazo-scroll-reveal mt-10 grid gap-4 sm:grid-cols-3"
+            >
+              {testimonials.slice(0, 3).map((testimonial) => (
+                <article
+                  key={testimonial.id || testimonial.title}
+                  className="flex flex-col rounded-ds-lg border border-[var(--ds-border-default)] bg-white p-6 shadow-ds-base"
+                >
+                  <div className="flex gap-0.5 text-[var(--color-accent)]">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} className="h-4 w-4 fill-current" />
+                    ))}
+                  </div>
+                  <p className="mt-4 flex-1 text-sm leading-6 text-[var(--ds-text-secondary)]">
+                    “{testimonial.description}”
+                  </p>
+                  <div className="mt-5 border-t border-[var(--ds-border-default)] pt-4">
+                    <p className="font-semibold">{testimonial.title}</p>
+                    {testimonial.label && (
+                      <p className="text-xs text-[var(--ds-text-tertiary)]">{testimonial.label}</p>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
-      <section id="faq" className="scroll-mt-24 bg-white"><div data-plazo-reveal className="plazo-scroll-reveal mx-auto max-w-4xl px-5 py-20 sm:px-8 lg:py-28"><div className="border-b border-slate-200 pb-9"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-primary)]">FAQ</p><h2 className="mt-4 text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">Hal yang perlu diketahui sebelum mulai.</h2></div><div className="mt-2">{content.faqs.map((faq, index) => <details key={faq.id || faq.question} open={index === 0} className="plazo-disclosure border-b border-slate-200"><summary className="flex items-center justify-between gap-4 py-6 text-left font-semibold"><span>{faq.question}</span><span className="plazo-disclosure__icon" aria-hidden="true">+</span></summary><p className="max-w-2xl pb-6 text-sm leading-6 text-slate-600">{faq.answer}</p></details>)}</div></div></section>
+      {/* ── 12. FAQ ── */}
+      {faqs.length > 0 && (
+        <section id="faq" className="scroll-mt-24 border-t border-[var(--ds-border-default)] bg-white">
+          <div className="mx-auto max-w-3xl px-5 py-12 sm:px-8 lg:py-16">
+            <div data-plazo-reveal className="plazo-scroll-reveal text-center">
+              <h2 className="text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">Pertanyaan yang Sering Diajukan</h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--ds-text-secondary)]">
+                Hal-hal yang sering ditanyakan sebelum membuka toko di Plazo.
+              </p>
+            </div>
+            <div data-plazo-reveal className="plazo-scroll-reveal mt-8 space-y-3">
+              {faqs.slice(0, 6).map((faq) => {
+                const isOpen = expandedFaq === (faq.id || faq.question);
+                return (
+                  <div
+                    key={faq.id || faq.question}
+                    className="rounded-ds-lg border border-[var(--ds-border-default)] bg-[var(--ds-bg-secondary)]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedFaq(isOpen ? null : (faq.id || faq.question))}
+                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+                      aria-expanded={isOpen}
+                    >
+                      <span className="font-semibold">{faq.question}</span>
+                      <ChevronDown
+                        className={
+                          "h-5 w-5 shrink-0 text-[var(--color-primary)] transition-transform " +
+                          (isOpen ? "rotate-180" : "")
+                        }
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="border-t border-[var(--ds-border-default)] px-5 py-4 text-sm leading-6 text-[var(--ds-text-secondary)]">
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-8 text-center">
+              <Link href="/faq" className="plazo-btn plazo-btn--ghost">
+                Lihat semua FAQ <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
 
-      <section className="bg-[var(--color-primary)] px-5 py-16 text-white sm:px-8 lg:px-10 lg:py-20"><div data-plazo-reveal className="plazo-scroll-reveal mx-auto grid max-w-7xl gap-8 rounded-3xl border border-white/15 p-7 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-white/80">Mulai dari bisnis Anda</p><h2 className="mt-5 max-w-2xl text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">Buat toko yang membantu pelanggan memahami apa yang Anda tawarkan.</h2></div><div className="flex flex-col gap-3 sm:flex-row"><Link href="/register?role=SELLER" className="plazo-btn bg-white text-[var(--color-primary)] hover:border-transparent">Buat toko gratis <ArrowRight className="h-4 w-4" /></Link><Link href="/products" className="plazo-btn border-white/70 text-white hover:bg-white hover:text-[var(--color-primary)]">Jelajahi marketplace</Link></div></div></section>
       <ReportFloat />
     </main>
   );

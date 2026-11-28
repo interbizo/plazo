@@ -833,6 +833,7 @@ export class PublicMarketplaceService {
       latestJobs,
       topSellers,
       verifiedStores,
+      trendingStoresRaw,
       categories,
       stats,
     ] = await Promise.all([
@@ -957,6 +958,83 @@ export class PublicMarketplaceService {
         },
         orderBy: [{ featuredOrder: "asc" }, { createdAt: "desc" }],
       }),
+      // Trending / top stores — diurutkan berdasarkan status verifikasi, jumlah
+      // pesanan selesai seller, lalu rating. Menyertakan maks. 3 listing unggulan
+      // (produk & jasa) per toko untuk etalase mini di homepage.
+      this.prisma.tenant.findMany({
+        where: { isActive: true, deletedAt: null },
+        take: 12,
+        select: {
+          id: true,
+          name: true,
+          subdomain: true,
+          description: true,
+          logo: true,
+          banner: true,
+          city: true,
+          isVerified: true,
+          isFeatured: true,
+          subscriptionPlan: true,
+          themeColor: true,
+          owner: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              avatar: true,
+              lastActiveAt: true,
+              sellerProfile: {
+                select: {
+                  averageRating: true,
+                  totalReviews: true,
+                  totalOrders: true,
+                  level: true,
+                },
+              },
+            },
+          },
+          _count: { select: { products: true, services: true } },
+          products: {
+            where: {
+              isPublished: true,
+              publishToMarketplace: true,
+              deletedAt: null,
+            },
+            orderBy: { createdAt: "desc" },
+            take: 3,
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              price: true,
+              thumbnail: true,
+              images: true,
+            },
+          },
+          services: {
+            where: {
+              isPublished: true,
+              publishToMarketplace: true,
+              deletedAt: null,
+            },
+            orderBy: { createdAt: "desc" },
+            take: 3,
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              basePrice: true,
+              thumbnail: true,
+              gallery: true,
+            },
+          },
+        },
+        orderBy: [
+          { isVerified: "desc" },
+          { isFeatured: "desc" },
+          { createdAt: "desc" },
+        ],
+      }),
       this.prisma.category.findMany({
         where: {
           isActive: true,
@@ -992,12 +1070,66 @@ export class PublicMarketplaceService {
       featuredServices,
     );
 
+    // Normalisasi toko laris: gabungkan maks. 3 listing (produk lalu jasa) dan
+    // urutkan berdasarkan verifikasi → jumlah pesanan selesai → rating.
+    const trendingStores = trendingStoresRaw
+      .map((store) => {
+        const listings = [
+          ...store.products.map((product) => ({
+            type: "PRODUCT" as const,
+            id: product.id,
+            name: product.name,
+            slug: product.slug,
+            price: product.price,
+            thumbnail: product.thumbnail || product.images?.[0] || null,
+          })),
+          ...store.services.map((service) => ({
+            type: "SERVICE" as const,
+            id: service.id,
+            name: service.name,
+            slug: service.slug,
+            price: service.basePrice,
+            thumbnail: service.thumbnail || service.gallery?.[0] || null,
+          })),
+        ].slice(0, 3);
+
+        return {
+          id: store.id,
+          name: store.name,
+          subdomain: store.subdomain,
+          description: store.description,
+          logo: store.logo,
+          banner: store.banner,
+          city: store.city,
+          isVerified: store.isVerified,
+          isFeatured: store.isFeatured,
+          subscriptionPlan: store.subscriptionPlan,
+          themeColor: store.themeColor,
+          ownerId: store.owner?.id ?? null,
+          ownerAvatar: store.owner?.avatar ?? null,
+          lastActiveAt: store.owner?.lastActiveAt ?? null,
+          rating: store.owner?.sellerProfile?.averageRating ?? 0,
+          totalReviews: store.owner?.sellerProfile?.totalReviews ?? 0,
+          totalOrders: store.owner?.sellerProfile?.totalOrders ?? 0,
+          productCount: store._count?.products ?? 0,
+          serviceCount: store._count?.services ?? 0,
+          listings,
+        };
+      })
+      .sort((a, b) => {
+        if (a.isVerified !== b.isVerified) return a.isVerified ? -1 : 1;
+        if (b.totalOrders !== a.totalOrders) return b.totalOrders - a.totalOrders;
+        return b.rating - a.rating;
+      })
+      .slice(0, 8);
+
     return {
       featuredProducts: normalizedFeaturedProducts,
       featuredServices: normalizedFeaturedServices,
       latestJobs,
       topSellers,
       verifiedStores,
+      trendingStores,
       categories,
       stats,
     };

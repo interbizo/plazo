@@ -194,7 +194,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
   return (
     <nav className="sticky top-0 z-40">
       {/* Main navbar */}
-      <div className="bg-brand shadow-md">
+      <div className="bg-brand shadow-ds-medium">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-14 items-center gap-4 sm:gap-6">
             {/* Logo */}
@@ -470,7 +470,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
       </div>
 
       {/* Bottom nav links — desktop */}
-      <div className="hidden md:block bg-white border-b border-gray-200">
+      <div className="hidden md:block bg-white border-b border-ds-border">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className={"flex h-10 items-center text-sm " + (isLandingPage ? "justify-center gap-3 lg:gap-5" : "gap-8")}>
             {isLandingPage && (
@@ -492,7 +492,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
 
       {/* Mobile nav */}
       {mobileOpen && (
-        <div className="bg-white border-b border-gray-200 md:hidden">
+        <div className="bg-white border-b border-ds-border md:hidden">
           <div className="space-y-1 px-4 py-3">
             {isLandingPage ? (
               <>

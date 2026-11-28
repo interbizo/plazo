@@ -14,15 +14,16 @@ export function Badge({
   className,
 }: BadgeProps) {
   // default & info mengikuti warna tema (primary/accent) agar perubahan
-  // warna dari CMS Superadmin konsisten. Variant lain tetap semantik.
+  // warna dari CMS Superadmin konsisten. Variant lain memakai token status
+  // design system Plazo (success/warning/error).
   const variants = {
     default: "bg-brand-accent/15 text-brand-accent",
-    success: "bg-green-100 text-green-700",
-    warning: "bg-yellow-100 text-yellow-700",
-    danger: "bg-red-100 text-red-700",
+    success: "bg-ds-success-subdued text-ds-success-secondary",
+    warning: "bg-ds-warning-subdued text-ds-warning-secondary",
+    danger: "bg-ds-error-subdued text-ds-error-secondary",
     info: "bg-brand/10 text-brand",
-    secondary: "bg-gray-200 text-gray-600",
-    outline: "border border-gray-300 text-gray-700",
+    secondary: "bg-ds-disabled text-ds-text-secondary",
+    outline: "border border-ds-border-secondary text-ds-text",
   };
 
   const sizes = {

@@ -73,8 +73,11 @@ export class CategoriesService {
 
   /**
    * Get All Categories with hierarchy
+   *
+   * @param sort - Set "popular" untuk mengurutkan berdasarkan total listing
+   *   (jumlah produk + jasa) secara menurun, lalu nama. Default: sortOrder.
    */
-  async getCategories(type?: string, includeInactive?: boolean) {
+  async getCategories(type?: string, includeInactive?: boolean, sort?: string) {
     const where: any = {};
     if (type) where.type = type;
     if (!includeInactive) where.isActive = true;
@@ -159,6 +162,22 @@ export class CategoriesService {
         rootCategories.push(category);
       }
     });
+
+    // Urutkan opsional berdasarkan jumlah listing terbanyak (populer).
+    if (sort === "popular") {
+      const byListingCount = (a: any, b: any) =>
+        (b._count.products + b._count.services) -
+          (a._count.products + a._count.services) ||
+        String(a.name).localeCompare(String(b.name));
+
+      categoriesWithCounts.sort(byListingCount);
+      rootCategories.sort(byListingCount);
+      categoryMap.forEach((category: any) => {
+        if (Array.isArray(category.children)) {
+          category.children.sort(byListingCount);
+        }
+      });
+    }
 
     return { 
       categories: categoriesWithCounts, // Return flat list as main response for easier frontend processing

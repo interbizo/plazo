@@ -42,10 +42,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={props.id || props.name}
-            className="block text-sm font-medium text-gray-700 mb-1"
+            className="block text-sm font-medium text-ds-text mb-1"
           >
             {label}
-            {props.required && <span className="text-red-500 ml-1">*</span>}
+            {props.required && <span className="text-ds-error ml-1">*</span>}
           </label>
         )}
 
@@ -59,15 +59,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <input
             type={type}
             className={cn(
-              'block w-full rounded-lg border px-3 py-2 text-sm transition-colors',
-              'placeholder:text-gray-400',
+              'block w-full rounded-ds-sm border px-3 py-2 text-sm transition-colors',
+              'placeholder:text-ds-text-tertiary',
               'focus:outline-none focus:ring-2 focus:ring-offset-0',
               leftIcon && 'pl-10',
               rightIcon && 'pr-10',
               hasError
-                ? 'border-red-300 text-red-900 focus:border-red-500 focus:ring-red-500'
-                : 'border-gray-300 focus:border-blue-500 focus:ring-blue-500',
-              disabled && 'bg-gray-50 text-gray-500 cursor-not-allowed',
+                ? 'border-ds-error text-ds-error-secondary focus:border-ds-error focus:ring-ds-error'
+                : 'border-ds-border-secondary focus:border-brand focus:ring-brand',
+              disabled && 'bg-ds-surface-secondary text-ds-text-secondary cursor-not-allowed',
               className
             )}
             ref={ref}
@@ -93,7 +93,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {error && (
           <p
             id={`${props.name}-error`}
-            className="mt-1 text-sm text-red-600 flex items-center gap-1"
+            className="mt-1 text-sm text-ds-error flex items-center gap-1"
           >
             <svg
               className="h-4 w-4 flex-shrink-0"
@@ -113,7 +113,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {!error && helperText && (
           <p
             id={`${props.name}-helper`}
-            className="mt-1 text-sm text-gray-500"
+            className="mt-1 text-sm text-ds-text-secondary"
           >
             {helperText}
           </p>

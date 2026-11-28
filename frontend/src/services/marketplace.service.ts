@@ -5,7 +5,26 @@ import type {
   Service,
   Job,
   Category,
+  TrendingStore,
 } from "@/types";
+
+export interface HomepageStats {
+  totalProducts: number;
+  totalServices: number;
+  totalSellers: number;
+  totalJobs: number;
+}
+
+export interface HomepageData {
+  featuredProducts: Product[];
+  featuredServices: Service[];
+  latestJobs: Job[];
+  topSellers: unknown[];
+  verifiedStores: unknown[];
+  trendingStores: TrendingStore[];
+  categories: Category[];
+  stats: HomepageStats;
+}
 
 export type SortBy =
   | "newest"
@@ -36,7 +55,7 @@ export interface BrowseParams {
 
 export const marketplaceApi = {
   // Homepage
-  getHomepage: () => api.get("/api/public/homepage"),
+  getHomepage: () => api.get<HomepageData>("/api/public/homepage"),
 
   // Search suggestions (autocomplete)
   getSearchSuggestions: (q: string, limit = 5) =>
@@ -102,8 +121,12 @@ export const marketplaceApi = {
     api.get(`/api/public/store/${subdomain}/menus`),
 
   // Categories
-  getCategories: (type?: string) =>
-    api.get<Category[]>("/api/categories", { params: type ? { type } : {} }),
+  // `sort` opsional: kirim "popular" untuk mengurut berdasarkan jumlah listing
+  // (produk + jasa) terbanyak. Lihat CategoriesService.getCategories.
+  getCategories: (type?: string, sort?: string) =>
+    api.get<Category[]>("/api/categories", {
+      params: { ...(type ? { type } : {}), ...(sort ? { sort } : {}) },
+    }),
 
   // Landing page content (public)
   getLandingContent: () => api.get("/api/public/cms/landing"),
