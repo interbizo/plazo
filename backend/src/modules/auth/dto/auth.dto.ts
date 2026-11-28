@@ -6,10 +6,32 @@ import {
   IsOptional,
 } from "class-validator";
 
+// Registrasi AKUN USER (pembeli): cukup salah satu (email atau nomor HP) + password.
+// Akun langsung aktif tanpa verifikasi.
 export class RegisterDto {
+  @IsOptional()
   @IsEmail()
-  email: string;
+  email?: string;
 
+  @IsOptional()
+  @IsString()
+  @MinLength(10)
+  @MaxLength(20)
+  phone?: string;
+
+  @IsString()
+  @MinLength(8)
+  password: string;
+
+  // Turnstile token (opsional; diverifikasi bila dikonfigurasi)
+  @IsOptional()
+  @IsString()
+  turnstileToken?: string;
+}
+
+// Registrasi AKUN MITRA (seller): data lengkap tanpa kelurahan & kode pos.
+// Tidak ada OTP WhatsApp; akun langsung aktif.
+export class RegisterMitraDto {
   @IsString()
   @MinLength(2)
   @MaxLength(50)
@@ -20,70 +42,52 @@ export class RegisterDto {
   @MaxLength(50)
   lastName: string;
 
-  @IsString()
-  @MinLength(8)
-  password: string;
-
-  @IsOptional()
-  @IsString()
-  phone?: string;
-
-  // Address fields (optional for all users)
-  @IsOptional()
-  @IsString()
-  @MinLength(10)
-  @MaxLength(500)
-  address?: string;
-
-  @IsOptional()
-  @IsString()
-  @MinLength(2)
-  @MaxLength(100)
-  city?: string;
-
-  @IsOptional()
-  @IsString()
-  @MinLength(2)
-  @MaxLength(100)
-  province?: string;
-
-  @IsOptional()
-  @IsString()
-  @MinLength(5)
-  @MaxLength(10)
-  postalCode?: string;
-
-  @IsOptional()
-  @IsString()
-  @MinLength(10)
-  @MaxLength(20)
-  whatsappNumber?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  shippingDestinationId?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  shippingDestinationLabel?: string;
-
-  // Turnstile token
-  @IsString()
-  turnstileToken: string;
-}
-
-export class LoginDto {
   @IsEmail()
   email: string;
 
   @IsString()
+  @MinLength(10)
+  @MaxLength(20)
+  whatsappNumber: string;
+
+  @IsString()
+  @MinLength(8)
   password: string;
 
-  // Turnstile token
   @IsString()
-  turnstileToken: string;
+  @MinLength(10)
+  @MaxLength(500)
+  address: string;
+
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  city: string;
+
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  province: string;
+
+  // Turnstile token (opsional; diverifikasi bila dikonfigurasi)
+  @IsOptional()
+  @IsString()
+  turnstileToken?: string;
+}
+
+export class LoginDto {
+  // Email atau nomor HP
+  @IsString()
+  @MinLength(3)
+  identifier: string;
+
+  @IsString()
+  password: string;
+
+  // Turnstile token (opsional; diverifikasi bila dikonfigurasi)
+  @IsOptional()
+  @IsString()
+  turnstileToken?: string;
 }
 
 export class RefreshTokenDto {

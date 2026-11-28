@@ -8,6 +8,7 @@ import { SsoService } from "./sso.service";
 import { TurnstileService } from "./turnstile.service";
 import {
   RegisterDto,
+  RegisterMitraDto,
   LoginDto,
   RefreshTokenDto,
   CreateTenantDto,
@@ -47,6 +48,14 @@ export class AuthController {
     await this.turnstileService.verifyOrThrow(registerDto.turnstileToken, ip);
     
     return this.authService.register(registerDto);
+  }
+
+  @Post("register/mitra")
+  async registerMitra(@Body() registerMitraDto: RegisterMitraDto, @Ip() ip: string) {
+    // Verify Turnstile token first
+    await this.turnstileService.verifyOrThrow(registerMitraDto.turnstileToken, ip);
+
+    return this.authService.registerMitra(registerMitraDto);
   }
 
   @Post("login")

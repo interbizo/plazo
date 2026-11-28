@@ -262,7 +262,7 @@ export default function MarketplaceHomePage() {
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-sm">
-              <Link href="/register?role=SELLER" className="plazo-btn plazo-btn--primary">
+              <Link href="/register?tab=mitra" className="plazo-btn plazo-btn--primary">
                 Buka Toko Gratis <ArrowRight className="h-4 w-4" />
               </Link>
               {stats && (
@@ -340,7 +340,7 @@ export default function MarketplaceHomePage() {
                 {heroDescription}
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <Link href="/register?role=SELLER" className="plazo-btn plazo-btn--primary">
+                <Link href="/register?tab=mitra" className="plazo-btn plazo-btn--primary">
                   Buat toko gratis <ArrowRight className="h-4 w-4" />
                 </Link>
                 <a href="#cara-kerja" className="plazo-btn plazo-btn--ghost">
@@ -700,7 +700,7 @@ export default function MarketplaceHomePage() {
                     ))}
                   </ul>
                   <Link
-                    href="/register?role=SELLER"
+                    href="/register?tab=mitra"
                     className={
                       "mt-6 inline-flex items-center justify-center gap-1 rounded-ds-md px-4 py-2.5 text-sm font-semibold transition-colors " +
                       (isFeatured

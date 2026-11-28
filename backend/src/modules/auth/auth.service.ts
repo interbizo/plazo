@@ -11,6 +11,7 @@ import { PasswordHelper } from "@common/utils/password.helper";
 import { UserRole, OTPType } from "@prisma/client";
 import {
   RegisterDto,
+  RegisterMitraDto,
   LoginDto,
   RefreshTokenDto,
   CreateTenantDto,
@@ -155,27 +156,20 @@ export class AuthService {
   }
 
   /**
-   * User Registration
+   * Registrasi AKUN USER (pembeli).
+   * Cukup salah satu: email atau nomor HP, + password. Langsung aktif (tanpa verifikasi).
    */
   async register(registerDto: RegisterDto) {
-    const { 
-      email, firstName, lastName, password, phone,
-      address, city, province, postalCode, whatsappNumber,
-      shippingDestinationId, shippingDestinationLabel,
-    } = registerDto;
+    const email = registerDto.email?.trim().toLowerCase() || null;
+    const phone = registerDto.phone?.replace(/[\s-]/g, "") || null;
 
-    // Check email already exists
-    const existingUser = await this.prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (existingUser) {
-      throw new ConflictException("Email already registered");
+    if (!email && !phone) {
+      throw new BadRequestException("Email atau nomor HP wajib diisi");
     }
 
     // Validate password strength
     const passwordValidation =
-      PasswordHelper.validatePasswordStrength(password);
+      PasswordHelper.validatePasswordStrength(registerDto.password);
     if (!passwordValidation.isValid) {
       throw new BadRequestException({
         message: "Password does not meet requirements",
@@ -183,120 +177,137 @@ export class AuthService {
       });
     }
 
-    // Hash password
-    const hashedPassword = await PasswordHelper.hashPassword(password);
-
-    // Generate verification token
-    const verificationToken = crypto.randomBytes(32).toString("hex");
-
-    const userRole = UserRole.BUYER;
-
-    // Determine phone number to use (prefer whatsappNumber, fallback to phone)
-    const phoneNumber = whatsappNumber || phone;
-    
-    if (!phoneNumber) {
-      throw new BadRequestException("Nomor WhatsApp wajib diisi untuk verifikasi akun");
+    if (email) {
+      const existingEmail = await this.prisma.user.findUnique({
+        where: { email },
+      });
+      if (existingEmail) {
+        throw new ConflictException("Email sudah terdaftar");
+      }
     }
 
-    // Check if phone number already registered
-    const existingPhone = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { phone: phoneNumber },
-          { whatsappNumber: phoneNumber },
-        ],
+    if (phone) {
+      const existingPhone = await this.prisma.user.findFirst({
+        where: { OR: [{ phone }, { whatsappNumber: phone }] },
+      });
+      if (existingPhone) {
+        throw new ConflictException("Nomor HP sudah terdaftar");
+      }
+    }
+
+    // Email internal otomatis untuk pendaftaran via nomor HP saja
+    const effectiveEmail = email ?? `${phone!.replace(/\D/g, "")}@phone.plazo.id`;
+
+    const hashedPassword = await PasswordHelper.hashPassword(registerDto.password);
+    const nameSource = email ? email.split("@")[0] : "Pengguna";
+
+    const user = await this.prisma.user.create({
+      data: {
+        email: effectiveEmail,
+        firstName: (nameSource || "Pengguna").slice(0, 50),
+        lastName: "",
+        password: hashedPassword,
+        ...(phone && { phone, whatsappNumber: phone }),
+        role: UserRole.BUYER,
+        isActive: true,
+        isEmailVerified: Boolean(email),
+        isPhoneVerified: Boolean(phone),
+        emailVerifiedAt: email ? new Date() : null,
+        phoneVerifiedAt: phone ? new Date() : null,
       },
     });
 
+    this.logger.log(`User registered (active): ${user.email}`);
+
+    const tokens = await this.issueLoginTokens(user);
+    return { ...tokens, message: "Registrasi berhasil" };
+  }
+
+  /**
+   * Registrasi AKUN MITRA (seller).
+   * Data lengkap tanpa kelurahan & kode pos. Tanpa OTP WhatsApp; langsung aktif.
+   * Toko/subdomain dibuat terpisah dari dashboard.
+   */
+  async registerMitra(registerDto: RegisterMitraDto) {
+    const email = registerDto.email.trim().toLowerCase();
+    const whatsapp = registerDto.whatsappNumber.replace(/[\s-]/g, "");
+
+    // Validate password strength
+    const passwordValidation =
+      PasswordHelper.validatePasswordStrength(registerDto.password);
+    if (!passwordValidation.isValid) {
+      throw new BadRequestException({
+        message: "Password does not meet requirements",
+        errors: passwordValidation.errors,
+      });
+    }
+
+    const existingEmail = await this.prisma.user.findUnique({
+      where: { email },
+    });
+    if (existingEmail) {
+      throw new ConflictException("Email sudah terdaftar");
+    }
+
+    const existingPhone = await this.prisma.user.findFirst({
+      where: { OR: [{ phone: whatsapp }, { whatsappNumber: whatsapp }] },
+    });
     if (existingPhone) {
       throw new ConflictException("Nomor WhatsApp sudah terdaftar");
     }
 
-    // Create user with address and WhatsApp (NOT ACTIVE YET - needs verification)
+    const hashedPassword = await PasswordHelper.hashPassword(registerDto.password);
+
     const user = await this.prisma.user.create({
       data: {
         email,
-        firstName,
-        lastName,
+        firstName: registerDto.firstName.trim(),
+        lastName: registerDto.lastName.trim(),
         password: hashedPassword,
-        phone: phoneNumber,
-        whatsappNumber: phoneNumber,
-        role: userRole,
-        isEmailVerified: false, // Requires email verification
-        isPhoneVerified: false, // Requires OTP verification
-        isActive: false, // Will be activated after verification
-        verificationToken,
-        verificationTokenExpiry: new Date(Date.now() + 24 * 3600000), // 24 hours
-        // Address fields (only include if provided)
-        ...(address && { address }),
-        ...(city && { city }),
-        ...(province && { province }),
-        ...(postalCode && { postalCode }),
-        ...(shippingDestinationId && { shippingDestinationId }),
-        ...(shippingDestinationLabel && { shippingDestinationLabel }),
+        phone: whatsapp,
+        whatsappNumber: whatsapp,
+        address: registerDto.address.trim(),
+        city: registerDto.city.trim(),
+        province: registerDto.province.trim(),
+        role: UserRole.SELLER,
+        isActive: true,
+        isEmailVerified: true,
+        isPhoneVerified: true,
+        emailVerifiedAt: new Date(),
+        phoneVerifiedAt: new Date(),
       },
     });
 
-    // Don't send verification automatically - let user choose method first
-    this.logger.log(`User registered: ${email} as ${userRole}. Waiting for user to choose verification method.`);
+    this.logger.log(`Mitra account registered (active): ${user.email}`);
 
-    const response = {
-      success: true,
-      message: "Registrasi berhasil! Silakan pilih metode verifikasi untuk mengaktifkan akun Anda.",
-      requiresVerification: true,
-      verificationMethods: {
-        email: {
-          available: true,
-          sent: false,
-          address: user.email,
-        },
-        phone: {
-          available: true,
-          sent: false,
-          number: phoneNumber,
-        },
-      },
-      user: {
-        id: user.id,
-        email: user.email,
-        phone: phoneNumber,
-        whatsappNumber: phoneNumber,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-        isEmailVerified: false,
-        isPhoneVerified: false,
-        isActive: false,
-      },
-      nextStep: {
-        action: "choose_verification_method",
-        redirectTo: "/verify-account",
-        message: "Pilih metode verifikasi: Email atau WhatsApp",
-      },
-    };
-
-    this.logger.log(`📤 Returning registration response: ${JSON.stringify(response)}`);
-    
-    return response;
+    const tokens = await this.issueLoginTokens(user);
+    return { ...tokens, message: "Akun mitra berhasil dibuat" };
   }
 
   /**
    * User Login — with brute-force protection and token rotation
    */
   async login(loginDto: LoginDto) {
-    const { email, password } = loginDto;
+    const { identifier, password } = loginDto;
+
+    // Kunci brute-force memakai identifier apa adanya (email atau nomor HP)
+    const attemptKey = identifier.trim().toLowerCase();
+    const isEmail = attemptKey.includes("@");
+    const phoneDigits = identifier.replace(/[\s-]/g, "");
 
     // Check brute-force lockout
-    this.checkLoginAttempts(email);
+    this.checkLoginAttempts(attemptKey);
 
-    // Find user
-    const user = await this.prisma.user.findUnique({
-      where: { email },
+    // Find user by email OR phone/whatsapp
+    const user = await this.prisma.user.findFirst({
+      where: isEmail
+        ? { email: attemptKey }
+        : { OR: [{ phone: phoneDigits }, { whatsappNumber: phoneDigits }] },
     });
 
     if (!user) {
-      this.recordFailedAttempt(email);
-      throw new UnauthorizedException("Email atau password salah");
+      this.recordFailedAttempt(attemptKey);
+      throw new UnauthorizedException("Email/nomor HP atau password salah");
     }
 
     // Check if user is suspended — allow login but will be restricted by JWT guard
@@ -307,11 +318,11 @@ export class AuthService {
         user.password,
       );
       if (!passwordMatch) {
-        this.recordFailedAttempt(email);
+        this.recordFailedAttempt(attemptKey);
         throw new UnauthorizedException("Email atau password salah");
       }
 
-      this.clearFailedAttempts(email);
+    this.clearFailedAttempts(attemptKey);
 
       // Generate tokens — suspended users can login but only access appeal routes
       const family = crypto.randomUUID();
@@ -411,16 +422,16 @@ export class AuthService {
       user.password,
     );
     if (!passwordMatch) {
-      this.recordFailedAttempt(email);
+      this.recordFailedAttempt(attemptKey);
       throw new UnauthorizedException("Email atau password salah");
     }
 
     // Clear failed attempts on success
-    this.clearFailedAttempts(email);
+    this.clearFailedAttempts(attemptKey);
 
     // Check if 2FA is enabled — if so, return a challenge instead of tokens
     if (user.twoFactorEnabled) {
-      this.logger.log(`2FA challenge issued for: ${email}`);
+      this.logger.log(`2FA challenge issued for: ${attemptKey}`);
       return {
         message: "2FA verification required",
         requires2FA: true,

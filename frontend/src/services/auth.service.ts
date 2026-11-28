@@ -10,26 +10,32 @@ import type {
 } from "@/types/api";
 
 export const authApi = {
-  login: (email: string, password: string, returnUrl?: string) => {
+  // Login memakai email ATAU nomor HP (identifier)
+  login: (identifier: string, password: string, returnUrl?: string) => {
     const params = returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : "";
-    return api.post<LoginResponse | Login2FAResponse>(`/api/auth/login${params}`, { email, password });
+    return api.post<LoginResponse | Login2FAResponse>(`/api/auth/login${params}`, { identifier, password });
   },
 
+  // Registrasi akun USER (pembeli): cukup salah satu email atau nomor HP + password
   register: (data: {
-    email: string;
-    password: string;
-    firstName: string;
-    lastName: string;
+    email?: string;
     phone?: string;
-    address?: string;
-    city?: string;
-    province?: string;
-    postalCode?: string;
-    whatsappNumber?: string;
-    shippingDestinationId?: string;
-    shippingDestinationLabel?: string;
+    password: string;
     turnstileToken?: string;
   }) => api.post<RegisterResponse>("/api/auth/register", data),
+
+  // Registrasi akun MITRA (seller): data lengkap tanpa kelurahan & kode pos, tanpa OTP
+  registerMitra: (data: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    whatsappNumber: string;
+    password: string;
+    address: string;
+    city: string;
+    province: string;
+    turnstileToken?: string;
+  }) => api.post<RegisterResponse>("/api/auth/register/mitra", data),
 
   createTenant: (data: {
     name: string;

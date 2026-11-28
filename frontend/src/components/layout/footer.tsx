@@ -120,7 +120,7 @@ export function Footer({ settings = {} }: FooterProps) {
           <div>
             <h3 className="text-sm font-semibold text-white">Untuk Seller</h3>
             <ul className="mt-3 space-y-2.5">
-              <li><Link href="/register?role=SELLER" className="text-sm text-gray-400 hover:text-white transition-colors">Mulai Jualan</Link></li>
+              <li><Link href="/register?tab=mitra" className="text-sm text-gray-400 hover:text-white transition-colors">Mulai Jualan</Link></li>
               <li><Link href="/seller/dashboard" className="text-sm text-gray-400 hover:text-white transition-colors">Seller Dashboard</Link></li>
             </ul>
           </div>

@@ -7,26 +7,33 @@ interface AuthState {
   isLoading: boolean;
   isAuthenticated: boolean;
 
-  login: (email: string, password: string, turnstileToken: string) => Promise<void>;
+  login: (identifier: string, password: string, turnstileToken: string) => Promise<void>;
   register: (data: RegisterData) => Promise<any>;
+  registerMitra: (data: RegisterMitraData) => Promise<any>;
   logout: () => void;
   fetchUser: () => Promise<void>;
   setUser: (user: User | null) => void;
 }
 
+// Akun USER (pembeli): cukup salah satu email atau nomor HP + password
 interface RegisterData {
-  email: string;
+  email?: string;
+  phone?: string;
   password: string;
+  turnstileToken?: string;
+}
+
+// Akun MITRA (seller): data lengkap tanpa kelurahan & kode pos
+interface RegisterMitraData {
   firstName: string;
   lastName: string;
-  turnstileToken: string;
-  address?: string;
-  city?: string;
-  province?: string;
-  postalCode?: string;
-  whatsappNumber?: string;
-  shippingDestinationId?: string;
-  shippingDestinationLabel?: string;
+  email: string;
+  whatsappNumber: string;
+  password: string;
+  address: string;
+  city: string;
+  province: string;
+  turnstileToken?: string;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -34,8 +41,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   isLoading: true,
   isAuthenticated: false,
 
-  login: async (email, password, turnstileToken) => {
-    const { data } = await api.post("/api/auth/login", { email, password, turnstileToken });
+  login: async (identifier, password, turnstileToken) => {
+    const { data } = await api.post("/api/auth/login", { identifier, password, turnstileToken });
     tokenStorage.setTokens(data.accessToken, data.refreshToken);
 
     if (data.user?.tenantSubdomain) {
@@ -58,12 +65,28 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   register: async (registerData) => {
-    console.log('📤 [AUTH STORE] Sending register request with data:', registerData);
     const response = await api.post("/api/auth/register", registerData);
-    console.log('📥 [AUTH STORE] Full axios response:', response);
-    console.log('📦 [AUTH STORE] Response data:', response.data);
-    console.log('🔍 [AUTH STORE] requiresVerification:', response.data?.requiresVerification);
-    console.log('🔍 [AUTH STORE] verificationMethods:', response.data?.verificationMethods);
+    // Akun langsung aktif + auto-login (tidak ada verifikasi)
+    if (response.data?.accessToken) {
+      tokenStorage.setTokens(response.data.accessToken, response.data.refreshToken);
+      if (response.data.user?.tenantSubdomain) {
+        tokenStorage.setTenant(response.data.user.tenantSubdomain);
+      }
+      set({ user: response.data.user, isAuthenticated: true, isLoading: false });
+    }
+    return response.data;
+  },
+
+  registerMitra: async (registerData) => {
+    const response = await api.post("/api/auth/register/mitra", registerData);
+    // Akun mitra langsung aktif + auto-login (tanpa OTP WhatsApp)
+    if (response.data?.accessToken) {
+      tokenStorage.setTokens(response.data.accessToken, response.data.refreshToken);
+      if (response.data.user?.tenantSubdomain) {
+        tokenStorage.setTenant(response.data.user.tenantSubdomain);
+      }
+      set({ user: response.data.user, isAuthenticated: true, isLoading: false });
+    }
     return response.data;
   },
 

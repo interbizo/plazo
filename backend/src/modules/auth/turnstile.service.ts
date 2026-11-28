@@ -32,7 +32,7 @@ export class TurnstileService {
    * @param remoteIp - Optional: The user's IP address
    * @returns Promise<boolean> - True if verification succeeds
    */
-  async verifyToken(token: string, remoteIp?: string): Promise<boolean> {
+  async verifyToken(token?: string, remoteIp?: string): Promise<boolean> {
     const startTime = Date.now();
     
     // Allow local development without Cloudflare keys, but never bypass production.
@@ -213,7 +213,7 @@ export class TurnstileService {
    * @param token - The Turnstile token from the client
    * @param remoteIp - Optional: The user's IP address
    */
-  async verifyOrThrow(token: string, remoteIp?: string): Promise<void> {
+  async verifyOrThrow(token?: string, remoteIp?: string): Promise<void> {
     const isValid = await this.verifyToken(token, remoteIp);
     
     if (!isValid) {
