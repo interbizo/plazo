@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { serverApi } from "@/lib/server-api";
 import { resolveImageUrl } from "@/lib/image-url";
+import { getMainSiteUrl } from "@/lib/domain";
 import ProductDetailClient, {
   type ProductDetail,
 } from "./product-detail-client";
@@ -10,7 +11,7 @@ interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
 }
 
-const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://plazo.id").replace(/\/$/, "");
+const BASE_URL = getMainSiteUrl();
 const MAX_DESCRIPTION_LENGTH = 160;
 
 /** Hapus tag HTML agar deskripsi aman dipakai di metadata/JSON-LD. */

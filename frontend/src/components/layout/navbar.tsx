@@ -193,63 +193,6 @@ export function Navbar({ settings = {} }: NavbarProps) {
 
   return (
     <nav className="sticky top-0 z-40">
-      {!isLandingPage && (
-        <>
-      {/* Top utility bar */}
-      <div className="bg-[rgb(var(--color-primary-rgb)/0.85)] text-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex h-8 items-center justify-between text-xs">
-            <div className="flex items-center gap-4">
-              <span className="hidden sm:inline text-white/75">
-                {settings.site_tagline || `Selamat datang di ${siteName}`}
-              </span>
-            </div>
-            <div className="flex items-center gap-4">
-              {authLoading ? (
-                // Show skeleton while loading auth state
-                <div className="flex items-center gap-4">
-                  <div className="h-4 w-16 bg-white/25 rounded animate-pulse" />
-                  <span className="text-white/40">|</span>
-                  <div className="h-4 w-16 bg-white/25 rounded animate-pulse" />
-                </div>
-              ) : isAuthenticated && user ? (
-                <Link
-                  href={
-                    user.role === "SELLER"
-                      ? "/seller/dashboard"
-                      : user.role === "ADMIN" || user.role === "SUPER_ADMIN"
-                        ? "/admin"
-                        : "/dashboard"
-                  }
-                  className="text-white/75 hover:text-white transition-colors"
-                >
-                  Dashboard
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    className="text-white/75 hover:text-white transition-colors"
-                  >
-                    Masuk
-                  </Link>
-                  <span className="text-white/40">|</span>
-                  <Link
-                    href="/register"
-                    className="text-white/75 hover:text-white transition-colors"
-                  >
-                    Daftar
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-        </>
-      )}
-
       {/* Main navbar */}
       <div className="bg-brand shadow-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

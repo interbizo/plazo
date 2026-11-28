@@ -1,12 +1,20 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+// NEXT_PUBLIC_API_URL di-inline saat build. Fallback produksi HARUS menunjuk ke
+// API publik (bukan localhost) agar build Docker tidak memanggil http://localhost:3001.
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL?.trim() ||
+  (process.env.NODE_ENV === "production"
+    ? "https://api.plazo.id"
+    : "http://localhost:3001");
 
 const api = axios.create({
   baseURL: API_URL,
   headers: {
     "Content-Type": "application/json",
   },
+  // Kirim cookie lintas subdomain (plazo.id -> api.plazo.id) untuk SSO/refresh.
+  withCredentials: true,
   // Increased timeout from 15s to 30s to handle slow connections
   timeout: 30000,
   // Enable keep-alive for connection reuse
@@ -323,6 +331,7 @@ api.interceptors.response.use(
         const { data } = await axios.post(`${API_URL}/api/auth/refresh`, {
           refreshToken,
         }, {
+          withCredentials: true, // kirim cookie refresh lintas subdomain
           timeout: 10000, // 10 second timeout for refresh
         });
 

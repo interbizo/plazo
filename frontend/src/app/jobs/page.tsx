@@ -100,7 +100,7 @@ function BrowseJobsContent() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
-      <PageTitle title="Lowongan & Proyek" />
+      <PageTitle title="Cari Jasa Vendor" />
       
       {/* Home Button */}
       <div className="mb-4">
@@ -108,11 +108,11 @@ function BrowseJobsContent() {
       </div>
       
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Lowongan & Proyek</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Cari Jasa Vendor</h1>
         <p className="mt-1 text-sm text-gray-500">
           {total > 0
-            ? `${total.toLocaleString("id-ID")} pekerjaan ditemukan`
-            : "Temukan proyek freelance"}
+            ? `${total.toLocaleString("id-ID")} vendor ditemukan`
+            : "Temukan jasa vendor & mitra bisnis terpercaya"}
         </p>
       </div>
 
@@ -121,7 +121,7 @@ function BrowseJobsContent() {
         <SearchBar
           value={searchInput}
           onChange={setSearchInput}
-          placeholder="Cari pekerjaan atau proyek..."
+          placeholder="Cari jasa vendor atau mitra bisnis..."
           onSubmit={() => updateURL({ search: searchInput, page: "1" })}
         />
         <div className="space-y-3">
@@ -206,7 +206,7 @@ function BrowseJobsContent() {
       ) : jobs.length === 0 ? (
         <EmptyState
           icon={<FileText className="h-12 w-12 text-gray-300" />}
-          title="Tidak ada pekerjaan ditemukan"
+          title="Tidak ada vendor ditemukan"
           description="Coba ubah kata kunci atau filter pencarian Anda."
         />
       ) : (

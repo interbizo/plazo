@@ -175,7 +175,7 @@ export function ClientLayout({ children, isStorefrontHost = false }: ClientLayou
         <SocketProvider>
           <ToastProvider />
           <NotificationToastListener />
-          {!isStorefront && <Navbar settings={settings} />}
+          {!isStorefront && !isAuthPath && <Navbar settings={settings} />}
           <main className="flex-1">{children}</main>
           {!isStorefront && <Footer settings={settings} />}
           {!isStorefront && <ScrollToTop />}

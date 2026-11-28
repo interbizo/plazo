@@ -149,6 +149,23 @@ export function getBaseDomain(): string {
 }
 
 /**
+ * Canonical public URL for the main marketplace domain (e.g. https://plazo.id).
+ * Prefers NEXT_PUBLIC_APP_URL, then NEXT_PUBLIC_MAIN_DOMAIN_URL, then the
+ * configured base domain so metadata/canonical/sitemap stay on the main host.
+ */
+export function getMainSiteUrl(): string {
+  const explicit =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.NEXT_PUBLIC_MAIN_DOMAIN_URL?.trim();
+
+  if (explicit) {
+    return explicit.replace(/\/$/, "");
+  }
+
+  return `https://${BASE_DOMAIN}`;
+}
+
+/**
  * Get the display URL for a subdomain (no protocol)
  * Used for showing the URL to users.
  *

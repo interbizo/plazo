@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { headers } from "next/headers";
-import { getSubdomainFromHostname } from "./domain";
+import { getMainSiteUrl, getSubdomainFromHostname } from "./domain";
 
 interface TenantMetadata {
   name: string;
@@ -76,7 +76,7 @@ export async function generateDynamicMetadata(): Promise<Metadata> {
       icons: {
         icon: "/favicon.ico",
       },
-      metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://plazo.id"),
+      metadataBase: new URL(getMainSiteUrl()),
       alternates: {
         canonical: "/",
       },

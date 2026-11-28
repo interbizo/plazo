@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
+import { getMainSiteUrl } from '@/lib/domain';
 
 export const dynamic = 'force-dynamic';
 
-const ROOT = 'plazo.id';
+const ROOT = (process.env.NEXT_PUBLIC_BASE_DOMAIN || 'plazo.id')
+  .split(',')[0]
+  .trim()
+  .toLowerCase();
 const RESERVED_SUBDOMAINS = new Set(['www', 'api', 'admin', 'mail']);
 const MAIN_ROBOTS_TXT = `# Robots.txt for Main Marketplace Platform
 # Status: PLATFORM — Public Indexing Enabled
@@ -23,7 +27,7 @@ Disallow: /dashboard/
 Disallow: /cart
 Disallow: /checkout
 
-Sitemap: https://${ROOT}/sitemap.xml
+Sitemap: ${getMainSiteUrl()}/sitemap.xml
 `;
 const DISALLOW_ROBOTS_TXT = `User-agent: *
 Disallow: /

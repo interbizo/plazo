@@ -1,8 +1,9 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Lowongan",
-  description: "Cari dan posting lowongan pekerjaan freelance di Plazo.",
+  title: "Cari Jasa Vendor",
+  description:
+    "Cari jasa vendor dan mitra bisnis terpercaya di Plazo Marketplace untuk kebutuhan proyek dan freelance Anda.",
 };
 
 export default function JobsLayout({

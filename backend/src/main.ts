@@ -36,6 +36,7 @@ async function bootstrap() {
           "http://localhost:3000",
           "http://localhost:3001",
           "https://plazo.id",
+          "https://www.plazo.id",
           "https://api.plazo.id",
           "https://ehftest.dev",
           "https://api.ehftest.dev",
@@ -70,7 +71,7 @@ async function bootstrap() {
         callback(new Error("Not allowed by CORS"));
       },
       credentials: true,
-      methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+      methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
       allowedHeaders: ["Content-Type", "Authorization", "x-tenant-subdomain"],
       // Increase max age for preflight cache to reduce OPTIONS requests
       maxAge: 86400, // 24 hours

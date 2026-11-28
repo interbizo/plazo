@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
+import { getMainSiteUrl } from '@/lib/domain';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://plazo.id';
+const BASE_URL = getMainSiteUrl();
 
 // Ambil seluruh halaman dari endpoint terpaginasi (bukan hanya page pertama).
 const PAGE_SIZE = 500;

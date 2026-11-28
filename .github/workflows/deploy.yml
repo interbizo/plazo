@@ -69,6 +69,7 @@ jobs:
             NEXT_PUBLIC_MAIN_DOMAIN_URL=${{ secrets.NEXT_PUBLIC_MAIN_DOMAIN_URL }}
             NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
             NEXT_PUBLIC_S3_PUBLIC_URL=${{ secrets.NEXT_PUBLIC_S3_PUBLIC_URL }}
+            NEXT_PUBLIC_GA_MEASUREMENT_ID=${{ secrets.NEXT_PUBLIC_GA_MEASUREMENT_ID }}
 
       # ----------------------------------------------------------
       # Build & Push Backend Production
@@ -209,6 +210,7 @@ jobs:
             NEXT_PUBLIC_MAIN_DOMAIN_URL=${{ secrets.NEXT_PUBLIC_MAIN_DOMAIN_URL_DEV }}
             NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY_DEV }}
             NEXT_PUBLIC_S3_PUBLIC_URL=${{ secrets.NEXT_PUBLIC_S3_PUBLIC_URL_DEV }}
+            NEXT_PUBLIC_GA_MEASUREMENT_ID=${{ secrets.NEXT_PUBLIC_GA_MEASUREMENT_ID }}
 
       # ----------------------------------------------------------
       # Build & Push Backend Development
