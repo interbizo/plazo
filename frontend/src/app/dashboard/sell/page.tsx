@@ -15,6 +15,20 @@ function getDistrictFromShippingLabel(label?: string) {
   return (label || "").split(",").map((part) => part.trim()).filter(Boolean)[1] || "";
 }
 
+// Paket berbayar yang dipilih dari homepage diteruskan lewat query ?plan=
+function getChosenPlan(): string {
+  if (typeof window === "undefined") return "";
+  return new URLSearchParams(window.location.search).get("plan")?.toUpperCase() || "";
+}
+
+function getPostCreateTarget(): string {
+  const plan = getChosenPlan();
+  if (plan && plan !== "FREE") {
+    return `/seller/dashboard/subscription/payment?plan=${encodeURIComponent(plan)}`;
+  }
+  return "/seller/dashboard/store";
+}
+
 export default function StartSellingPage() {
   const router = useRouter();
   const { user, fetchUser } = useAuthStore();
@@ -35,7 +49,7 @@ export default function StartSellingPage() {
 
   useEffect(() => {
     if (user?.role === "SELLER" && user.tenantSubdomain) {
-      router.replace("/seller/dashboard/store");
+      router.replace(getPostCreateTarget());
     }
   }, [router, user?.role, user?.tenantSubdomain]);
 
@@ -101,7 +115,7 @@ export default function StartSellingPage() {
       }
       await fetchUser();
       toast.success("Toko berhasil dibuat. Selamat berjualan!");
-      router.replace("/seller/dashboard/store");
+      router.replace(getPostCreateTarget());
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {

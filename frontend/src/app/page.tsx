@@ -700,7 +700,7 @@ export default function MarketplaceHomePage() {
                     ))}
                   </ul>
                   <Link
-                    href="/register?tab=mitra"
+                    href={`/register?tab=mitra&plan=${encodeURIComponent(plan.plan ?? plan.name)}`}
                     className={
                       "mt-6 inline-flex items-center justify-center gap-1 rounded-ds-md px-4 py-2.5 text-sm font-semibold transition-colors " +
                       (isFeatured

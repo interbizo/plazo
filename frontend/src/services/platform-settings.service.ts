@@ -17,6 +17,13 @@ export interface MaintenanceStatus {
   estimatedEnd: string | null;
 }
 
+export interface PaymentSettings {
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  qrisImageUrl: string;
+}
+
 export interface CacheStats {
   connected_clients?: string;
   used_memory_human?: string;
@@ -76,5 +83,16 @@ export const platformSettingsService = {
         "module.referral": "false",
       };
     }
+  },
+
+  // Ambil pengaturan pembayaran platform (norek + QRIS global) untuk ditampilkan ke publik
+  async getPaymentSettings(): Promise<PaymentSettings> {
+    const flags = await this.getPublicFlags();
+    return {
+      bankName: flags["payment.bank_name"] || "",
+      accountNumber: flags["payment.account_number"] || "",
+      accountName: flags["payment.account_name"] || "",
+      qrisImageUrl: flags["payment.qris_image_url"] || "",
+    };
   },
 };

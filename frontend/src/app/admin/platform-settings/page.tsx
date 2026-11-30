@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import toast from "react-hot-toast";
 import {
   SlidersHorizontal,
@@ -13,12 +13,16 @@ import {
   FileText,
   MessageSquare,
   Gift,
+  CreditCard,
+  Upload,
+  X,
 } from "lucide-react";
 import {
   platformSettingsService,
   PlatformSetting,
   CacheStats,
 } from "@/services/platform-settings.service";
+import { uploadApi } from "@/services/upload.service";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
@@ -46,8 +50,10 @@ export default function PlatformSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [updatingKey, setUpdatingKey] = useState<string | null>(null);
   const [clearingCache, setClearingCache] = useState(false);
-  const [activeTab, setActiveTab] = useState<"modules" | "maintenance" | "cache">("modules");
+  const [activeTab, setActiveTab] = useState<"modules" | "maintenance" | "cache" | "payment">("modules");
   const [confirmFlush, setConfirmFlush] = useState("");
+  const [isUploadingQris, setIsUploadingQris] = useState(false);
+  const qrisInputRef = useRef<HTMLInputElement>(null);
 
   const [pendingToggle, setPendingToggle] = useState<{
     key: string;
@@ -63,6 +69,13 @@ export default function PlatformSettingsPage() {
     estimatedEnd: "",
   });
 
+  const [paymentForm, setPaymentForm] = useState({
+    bankName: "",
+    accountNumber: "",
+    accountName: "",
+    qrisImageUrl: "",
+  });
+
   const loadSettings = useCallback(async () => {
     try {
       const data = await platformSettingsService.getAll();
@@ -72,6 +85,12 @@ export default function PlatformSettingsPage() {
         title: getVal("maintenance.title"),
         message: getVal("maintenance.message"),
         estimatedEnd: getVal("maintenance.estimated_end"),
+      });
+      setPaymentForm({
+        bankName: getVal("payment.bank_name"),
+        accountNumber: getVal("payment.account_number"),
+        accountName: getVal("payment.account_name"),
+        qrisImageUrl: getVal("payment.qris_image_url"),
       });
     } catch (error) {
       toast.error(`Gagal memuat platform settings: ${getErrorMessage(error)}`);
@@ -161,6 +180,50 @@ export default function PlatformSettingsPage() {
     }
   };
 
+  const handleQrisUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("File QRIS harus berupa gambar");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ukuran gambar QRIS maksimal 5MB");
+      return;
+    }
+
+    setIsUploadingQris(true);
+    try {
+      const { data } = await uploadApi.uploadFile(file, "ATTACHMENT", "ADMIN_TOOL");
+      setPaymentForm((prev) => ({ ...prev, qrisImageUrl: data.file.url }));
+      toast.success("Gambar QRIS berhasil diunggah");
+    } catch (error) {
+      toast.error(`Gagal mengunggah QRIS: ${getErrorMessage(error)}`);
+    } finally {
+      setIsUploadingQris(false);
+      if (qrisInputRef.current) qrisInputRef.current.value = "";
+    }
+  };
+
+  const handleSavePayment = async () => {
+    setUpdatingKey("payment.details");
+    try {
+      await Promise.all([
+        platformSettingsService.update("payment.bank_name", paymentForm.bankName.trim()),
+        platformSettingsService.update("payment.account_number", paymentForm.accountNumber.trim()),
+        platformSettingsService.update("payment.account_name", paymentForm.accountName.trim()),
+        platformSettingsService.update("payment.qris_image_url", paymentForm.qrisImageUrl.trim()),
+      ]);
+      toast.success("Pengaturan pembayaran berhasil disimpan");
+      loadSettings();
+    } catch (error) {
+      toast.error(`Gagal menyimpan pengaturan pembayaran: ${getErrorMessage(error)}`);
+    } finally {
+      setUpdatingKey(null);
+    }
+  };
+
   const handleFlushAll = async () => {
     if (confirmFlush !== "CONFIRM") {
       toast.error('Ketik "CONFIRM" terlebih dahulu');
@@ -226,6 +289,7 @@ export default function PlatformSettingsPage() {
         {([
           { id: "modules", label: "Toggle Module", icon: <Zap className="h-4 w-4" /> },
           { id: "maintenance", label: "Maintenance Mode", icon: <Shield className="h-4 w-4" /> },
+          { id: "payment", label: "Pembayaran", icon: <CreditCard className="h-4 w-4" /> },
           { id: "cache", label: "Cache", icon: <Database className="h-4 w-4" /> },
         ] as const).map((tab) => (
           <button
@@ -363,6 +427,105 @@ export default function PlatformSettingsPage() {
               isLoading={updatingKey === "maintenance.details"}
             >
               Simpan Perubahan Pesan
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "payment" && (
+        <div className="space-y-6">
+          <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+            <div>
+              <h3 className="font-semibold text-gray-900">Rekening Pembayaran Platform</h3>
+              <p className="mt-1 text-sm text-gray-500">
+                Nomor rekening dan QRIS ini akan ditampilkan ke mitra saat membayar langganan paket.
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Nama Bank</label>
+                <input
+                  type="text"
+                  value={paymentForm.bankName}
+                  onChange={(e) => setPaymentForm((f) => ({ ...f, bankName: e.target.value }))}
+                  placeholder="Contoh: BCA"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Nomor Rekening</label>
+                <input
+                  type="text"
+                  value={paymentForm.accountNumber}
+                  onChange={(e) => setPaymentForm((f) => ({ ...f, accountNumber: e.target.value }))}
+                  placeholder="Contoh: 1234567890"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Atas Nama</label>
+                <input
+                  type="text"
+                  value={paymentForm.accountName}
+                  onChange={(e) => setPaymentForm((f) => ({ ...f, accountName: e.target.value }))}
+                  placeholder="Contoh: PT Plazo Indonesia"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Gambar QRIS (Statis)</label>
+              {paymentForm.qrisImageUrl ? (
+                <div className="relative inline-block">
+                  <img
+                    src={paymentForm.qrisImageUrl}
+                    alt="QRIS"
+                    className="h-56 w-56 rounded-lg border border-gray-200 object-contain bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPaymentForm((f) => ({ ...f, qrisImageUrl: "" }))}
+                    className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1.5 text-white hover:bg-red-600"
+                    title="Hapus QRIS"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => qrisInputRef.current?.click()}
+                  disabled={isUploadingQris}
+                  className="flex h-40 w-full max-w-sm flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 text-gray-500 transition-colors hover:border-blue-500"
+                >
+                  {isUploadingQris ? (
+                    <Spinner />
+                  ) : (
+                    <>
+                      <Upload className="mb-2 h-8 w-8 text-gray-400" />
+                      <p className="text-sm">Klik untuk mengunggah gambar QRIS</p>
+                      <p className="mt-1 text-xs text-gray-400">Format: JPG, PNG (Max 5MB)</p>
+                    </>
+                  )}
+                </button>
+              )}
+              <input
+                ref={qrisInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleQrisUpload}
+                className="hidden"
+              />
+            </div>
+
+            <Button
+              onClick={handleSavePayment}
+              disabled={updatingKey === "payment.details"}
+              isLoading={updatingKey === "payment.details"}
+            >
+              Simpan Pengaturan Pembayaran
             </Button>
           </div>
         </div>

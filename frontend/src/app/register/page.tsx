@@ -34,6 +34,7 @@ function RegisterPageContent() {
     getSafeReturnUrl(searchParams.get("returnUrl")) ??
     getSafeReturnUrl(searchParams.get("redirect"));
   const referralCode = searchParams.get("ref")?.trim().toUpperCase();
+  const planParam = searchParams.get("plan")?.trim().toUpperCase() || "";
 
   const initialTab: RegisterTab =
     searchParams.get("tab") === "mitra" ||
@@ -164,7 +165,9 @@ function RegisterPageContent() {
           turnstileToken,
         });
         toast.success("Akun mitra berhasil dibuat!");
-        window.location.href = "/dashboard/sell";
+        window.location.href = planParam
+          ? `/dashboard/sell?plan=${encodeURIComponent(planParam)}`
+          : "/dashboard/sell";
       }
     } catch (err) {
       toast.error(getErrorMessage(err));

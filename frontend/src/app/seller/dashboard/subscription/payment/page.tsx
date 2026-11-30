@@ -4,6 +4,10 @@ import { useEffect, useState, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { sellerApi } from "@/services/seller.service";
 import { uploadApi } from "@/services/upload.service";
+import {
+  platformSettingsService,
+  PaymentSettings,
+} from "@/services/platform-settings.service";
 import api from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -42,6 +46,12 @@ function SubscriptionPaymentContent() {
   
   const [plan, setPlan] = useState<PlanConfig | null>(null);
   const [paymentAccounts, setPaymentAccounts] = useState<PaymentAccount[]>([]);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>({
+    bankName: "",
+    accountNumber: "",
+    accountName: "",
+    qrisImageUrl: "",
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingProof, setIsUploadingProof] = useState(false);
@@ -77,10 +87,11 @@ function SubscriptionPaymentContent() {
       }
 
       try {
-        const [plansRes, accountsRes, subscriptionRes] = await Promise.all([
+        const [plansRes, accountsRes, subscriptionRes, paymentSettingsRes] = await Promise.all([
           sellerApi.getSubscriptionPlans(),
           api.get("/api/subscription/payment-accounts").then((r: any) => r.data),
           sellerApi.getCurrentSubscription(),
+          platformSettingsService.getPaymentSettings(),
         ]);
         
         const selectedPlan = plansRes.data.find((p: PlanConfig) => p.plan === planParam);
@@ -93,6 +104,7 @@ function SubscriptionPaymentContent() {
 
         setPlan(selectedPlan);
         setPaymentAccounts(accountsRes?.data || accountsRes || []);
+        setPaymentSettings(paymentSettingsRes);
         const savedReferralCode = subscriptionRes.data?.tenant?.referralCodeUsed;
         if (savedReferralCode) {
           setForm((prev) => prev.referralCode ? prev : { ...prev, referralCode: savedReferralCode });
@@ -194,6 +206,12 @@ function SubscriptionPaymentContent() {
   }
 
   if (!plan) return null;
+
+  const hasGlobalPayment = Boolean(
+    paymentSettings.accountNumber ||
+      paymentSettings.bankName ||
+      paymentSettings.qrisImageUrl,
+  );
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -304,9 +322,45 @@ function SubscriptionPaymentContent() {
                 <p className="mb-2">
                   Transfer sejumlah <strong>Rp {(billingCycle === 'yearly' && plan.yearlyPrice 
                     ? plan.yearlyPrice 
-                    : plan.monthlyPrice).toLocaleString("id-ID")}</strong> ke salah satu rekening berikut:
+                    : plan.monthlyPrice).toLocaleString("id-ID")}</strong> melalui salah satu metode berikut:
                 </p>
-              {paymentAccounts.length > 0 ? (
+              {hasGlobalPayment ? (
+                <div className="space-y-3">
+                  {(paymentSettings.bankName ||
+                    paymentSettings.accountNumber ||
+                    paymentSettings.accountName) && (
+                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                      <p className="font-semibold text-gray-900">Transfer Bank</p>
+                      {paymentSettings.bankName && (
+                        <p className="text-sm">{paymentSettings.bankName}</p>
+                      )}
+                      {paymentSettings.accountNumber && (
+                        <p className="text-sm">
+                          No. Rekening: <strong>{paymentSettings.accountNumber}</strong>
+                        </p>
+                      )}
+                      {paymentSettings.accountName && (
+                        <p className="text-sm">
+                          Atas Nama: <strong>{paymentSettings.accountName}</strong>
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {paymentSettings.qrisImageUrl && (
+                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                      <p className="font-semibold text-gray-900 mb-2">QRIS</p>
+                      <img
+                        src={paymentSettings.qrisImageUrl}
+                        alt="QRIS"
+                        className="w-64 max-w-full rounded-lg border border-gray-200 bg-white"
+                      />
+                      <p className="mt-2 text-xs text-gray-500">
+                        Scan QRIS ini, lalu pastikan nominal transfer sesuai dengan jumlah di atas.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : paymentAccounts.length > 0 ? (
                 <div className="space-y-2">
                   {paymentAccounts.map((account) => (
                     <div key={account.id} className="p-3 bg-gray-50 rounded-lg border border-gray-200">
@@ -333,7 +387,7 @@ function SubscriptionPaymentContent() {
                 </div>
               ) : (
                 <div className="p-3 bg-gray-50 rounded-lg">
-                  <p className="text-sm text-gray-500">Rekening pembayaran belum tersedia. Hubungi admin.</p>
+                  <p className="text-sm text-gray-500">Metode pembayaran belum tersedia. Hubungi admin.</p>
                 </div>
               )}
             </div>
