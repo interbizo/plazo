@@ -19,6 +19,7 @@ import {
   Clock,
   FileText,
   Send,
+  Plus,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -80,6 +81,14 @@ export default function JobDetailPage() {
       return;
     }
     setShowProposalForm(true);
+  };
+
+  const handleCreateJob = () => {
+    if (!isAuthenticated) {
+      router.push("/login?returnUrl=%2Fdashboard%2Fjobs%2Fcreate");
+      return;
+    }
+    router.push("/dashboard/jobs/create");
   };
 
   const handleSubmitProposal = async () => {
@@ -285,21 +294,38 @@ export default function JobDetailPage() {
       {/* Apply CTA */}
       {job.status === "OPEN" && !showProposalForm && (
         <div className="mt-6 rounded-xl border-2 border-blue-100 bg-blue-50 p-6 text-center">
-          <h3 className="text-lg font-semibold text-gray-900">
-            Tertarik dengan proyek ini?
-          </h3>
-          <p className="mt-1 text-sm text-gray-600">
-            Kirim proposal Anda untuk memperkenalkan penawaran dan pengalaman kerja Anda ke klien.
-          </p>
-          {job.maxProposals ? (
-            <p className="mt-2 text-xs text-gray-500">
-              Kuota proposal: {job._count?.proposals ?? 0} / {job.maxProposals}
-            </p>
-          ) : null}
-          <Button onClick={handleApply} size="lg" className="mt-4">
-            <Send className="mr-2 h-4 w-4" />
-            Kirim Proposal
-          </Button>
+          {user?.role === "SELLER" ? (
+            <>
+              <h3 className="text-lg font-semibold text-gray-900">
+                Tertarik dengan proyek ini?
+              </h3>
+              <p className="mt-1 text-sm text-gray-600">
+                Kirim proposal Anda untuk memperkenalkan penawaran dan pengalaman kerja Anda ke klien.
+              </p>
+              {job.maxProposals ? (
+                <p className="mt-2 text-xs text-gray-500">
+                  Kuota proposal: {job._count?.proposals ?? 0} / {job.maxProposals}
+                </p>
+              ) : null}
+              <Button onClick={handleApply} size="lg" className="mt-4">
+                <Send className="mr-2 h-4 w-4" />
+                Kirim Proposal
+              </Button>
+            </>
+          ) : (
+            <>
+              <h3 className="text-lg font-semibold text-gray-900">
+                Cari Mitra atau Vendor terbaik untuk kebutuhan anda
+              </h3>
+              <p className="mt-1 text-sm text-gray-600">
+                Buat lowongan Anda sendiri dan dapatkan penawaran terbaik dari mitra Plazo.
+              </p>
+              <Button onClick={handleCreateJob} size="lg" className="mt-4">
+                <Plus className="mr-2 h-4 w-4" />
+                Buat Lowongan
+              </Button>
+            </>
+          )}
         </div>
       )}
 

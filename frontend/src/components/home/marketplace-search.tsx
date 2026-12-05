@@ -48,7 +48,10 @@ export function MarketplaceSearch({ popularTags = [] }: MarketplaceSearchProps) 
             <button
               key={item.key}
               type="button"
-              onClick={() => setTab(item.key)}
+              onClick={() => {
+                setTab(item.key);
+                go(query, item.key);
+              }}
               aria-pressed={active}
               className={
                 "rounded-ds-sm px-3 py-1.5 text-sm font-medium transition-colors " +

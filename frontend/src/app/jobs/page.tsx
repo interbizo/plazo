@@ -16,7 +16,9 @@ import { HomeButton } from "@/components/shared/home-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LocationSelect } from "@/components/ui/location-select";
 import { JobListSkeleton } from "@/components/ui/skeleton";
-import { FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/stores/auth.store";
+import { FileText, Plus, Store } from "lucide-react";
 import { PageTitle } from "@/components/shared/page-title";
 import { FeatureFlagGate } from "@/components/shared/feature-flag-gate";
 
@@ -37,6 +39,17 @@ const SORT_OPTIONS = [
 function BrowseJobsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isAuthenticated, user } = useAuthStore();
+
+  const isMitra = user?.role === "SELLER";
+
+  const handleCreateJob = () => {
+    if (!isAuthenticated) {
+      router.push("/login?returnUrl=%2Fdashboard%2Fjobs%2Fcreate");
+      return;
+    }
+    router.push("/dashboard/jobs/create");
+  };
 
   const [jobs, setJobs] = useState<Job[]>([]);
   const [total, setTotal] = useState(0);
@@ -115,6 +128,50 @@ function BrowseJobsContent() {
             : "Temukan jasa vendor & mitra bisnis terpercaya"}
         </p>
       </div>
+
+      {/* CTA banner sesuai role */}
+      {isMitra ? (
+        <div className="mb-6 flex flex-col items-start gap-4 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
+              <Store className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">
+                Tawarkan Bisnis anda dengan daftar jadi Mitra
+              </h2>
+              <p className="mt-0.5 text-sm text-gray-600">
+                Kelola toko dan tawarkan jasa terbaik Anda kepada pengguna Plazo.
+              </p>
+            </div>
+          </div>
+          <Button
+            onClick={() => router.push("/seller/dashboard")}
+            className="shrink-0"
+          >
+            Kelola Bisnis Anda
+          </Button>
+        </div>
+      ) : (
+        <div className="mb-6 flex flex-col items-start gap-4 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
+              <Plus className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">
+                Cari Mitra atau Vendor terbaik untuk kebutuhan anda
+              </h2>
+              <p className="mt-0.5 text-sm text-gray-600">
+                Buat lowongan dan dapatkan penawaran terbaik dari mitra Plazo.
+              </p>
+            </div>
+          </div>
+          <Button onClick={handleCreateJob} className="shrink-0">
+            Buat Lowongan
+          </Button>
+        </div>
+      )}
 
       {/* Search + Filters */}
       <div className="mb-6 space-y-3">

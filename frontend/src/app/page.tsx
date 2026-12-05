@@ -28,6 +28,7 @@ import { StoreCard } from "@/components/shared/store-card";
 import { CategoryCard } from "@/components/shared/category-card";
 import { MarketplaceSearch } from "@/components/home/marketplace-search";
 import { ReportFloat } from "@/components/shared/report-float";
+import { useAuthStore } from "@/stores/auth.store";
 
 // ── Konten statis section (hardcoded dulu, mudah dipindah ke CMS nanti) ──
 const POPULAR_TAGS = ["Desain Logo", "Jasa Website", "Kemasan UMKM", "Frozen Food"];
@@ -140,6 +141,16 @@ export default function MarketplaceHomePage() {
   const [hero, setHero] = useState<LandingHero | null>(null);
   const [expandedFaq, setExpandedFaq] = useState<string | null>(null);
   const [feedTab, setFeedTab] = useState<"products" | "services">("products");
+
+  const user = useAuthStore((s) => s.user);
+  // Mitra yang sudah punya toko langsung diarahkan ke halaman pembayaran saat memilih paket.
+  const isSellerWithStore = user?.role === "SELLER" && Boolean(user?.tenantSubdomain);
+  const planCheckoutHref = (plan: LandingPlan) => {
+    const encoded = encodeURIComponent(plan.plan ?? plan.name);
+    return isSellerWithStore
+      ? `/seller/dashboard/subscription/payment?plan=${encoded}`
+      : `/register?tab=mitra&plan=${encoded}`;
+  };
 
   // ── Muat data homepage (kategori populer, toko laris, feed produk & jasa) ──
   useEffect(() => {
@@ -700,7 +711,7 @@ export default function MarketplaceHomePage() {
                     ))}
                   </ul>
                   <Link
-                    href={`/register?tab=mitra&plan=${encodeURIComponent(plan.plan ?? plan.name)}`}
+                    href={planCheckoutHref(plan)}
                     className={
                       "mt-6 inline-flex items-center justify-center gap-1 rounded-ds-md px-4 py-2.5 text-sm font-semibold transition-colors " +
                       (isFeatured

@@ -10,6 +10,7 @@ import { Turnstile, TurnstileRef } from "@/components/ui/turnstile";
 import { Eye, EyeOff } from "lucide-react";
 import toast from "react-hot-toast";
 import { PageTitle } from "@/components/shared/page-title";
+import { HomeButton } from "@/components/shared/home-button";
 import { Spinner } from "@/components/ui/spinner";
 
 const DEV_TURNSTILE_TOKEN = "development-turnstile-bypass";
@@ -120,6 +121,11 @@ function LoginForm() {
     <div className="flex min-h-[85vh] items-center justify-center px-4 py-12">
       <PageTitle title="Masuk" />
       <div className="w-full max-w-sm">
+        {/* Tombol kembali ke Home */}
+        <div className="mb-6">
+          <HomeButton variant="minimal" />
+        </div>
+
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
