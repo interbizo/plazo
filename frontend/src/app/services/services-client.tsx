@@ -8,6 +8,7 @@ import {
   type BrowseParams,
 } from "@/services/marketplace.service";
 import { getErrorMessage } from "@/lib/api";
+import type { CitySearchItem } from "@/services/region.service";
 import type { Service, Category } from "@/types";
 import { ServiceCard } from "@/components/shared/service-card";
 import { SearchBar } from "@/components/shared/search-bar";
@@ -98,6 +99,24 @@ export function ServicesBrowseClient({
       router.push(`/services?${sp.toString()}`, { scroll: false });
     },
     [router, searchParams],
+  );
+
+  // Pencarian kota by keyword (lintas provinsi) dari input di filter Lokasi.
+  const handleCityKeywordSelect = useCallback(
+    (c: CitySearchItem) => {
+      setLocalCity(c.name);
+      setLocalCityId("");
+      setLocalProvince("");
+      setLocalProvinceId("");
+      updateURL({
+        city: c.name,
+        province: "",
+        cityId: "",
+        provinceId: "",
+        page: "1",
+      });
+    },
+    [updateURL],
   );
 
   // Re-fetch when URL params change (not comparing with initial state)
@@ -224,6 +243,7 @@ export function ServicesBrowseClient({
               setLocalCityId(cId);
               setLocalCity(cName);
             }}
+            onCityKeywordSelect={handleCityKeywordSelect}
             onReset={() => {
               setSearchInput("");
               setLocalMinPrice("");

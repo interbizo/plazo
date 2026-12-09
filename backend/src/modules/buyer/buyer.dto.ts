@@ -6,6 +6,7 @@ import {
   Min,
   Max,
   IsInt,
+  Matches,
 } from "class-validator";
 import { Type } from "class-transformer";
 
@@ -50,6 +51,7 @@ export class BuyerUpdateProfileDto {
 
   @IsOptional()
   @IsString()
+  @Matches(/^\d{5}$/, { message: "Kode pos harus 5 digit angka" })
   postalCode?: string;
 
   @IsOptional()

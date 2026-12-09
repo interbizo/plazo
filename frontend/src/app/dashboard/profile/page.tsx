@@ -10,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LocationSelect } from "@/components/ui/location-select";
-import { ShippingDestinationSelect } from "@/components/ui/shipping-destination-select";
 import { formatDate } from "@/lib/utils";
 import {
   Mail,
@@ -97,7 +96,7 @@ export default function BuyerProfilePage() {
     setProfileLoading(true);
     try {
       if (profileForm.city && profileForm.province && !profileForm.shippingDestinationId) {
-        toast.error("Pilih kecamatan dan kode pos terlebih dahulu");
+        toast.error("Pilih kecamatan dan kelurahan terlebih dahulu");
         return;
       }
 
@@ -280,6 +279,7 @@ export default function BuyerProfilePage() {
                   provinceValue={profileForm.provinceId || profileForm.province}
                   cityValue={profileForm.cityId || profileForm.city}
                   districtValue={profileForm.districtId || profileForm.district}
+                  villageValue={profileForm.shippingDestinationId}
                   onProvinceChange={(id, name) => {
                     setProfileForm((prev) => ({
                       ...prev,
@@ -316,24 +316,38 @@ export default function BuyerProfilePage() {
                       shippingDestinationLabel: "",
                     }));
                   }}
-                  showDistrict
-                />
-                <ShippingDestinationSelect
-                  city={profileForm.city}
-                  province={profileForm.province}
-                  district={profileForm.district}
-                  value={profileForm.shippingDestinationId}
-                  valueLabel={profileForm.shippingDestinationLabel}
-                  required
-                  onChange={(destination) => {
+                  onVillageChange={(villageId, villageName) => {
                     setProfileForm((prev) => ({
                       ...prev,
-                      postalCode: destination?.zipCode || "",
-                      shippingDestinationId: destination ? String(destination.id) : "",
-                      shippingDestinationLabel: destination?.label || "",
+                      shippingDestinationId: villageId,
+                      shippingDestinationLabel: [
+                        villageName,
+                        prev.district,
+                        prev.city,
+                        prev.province,
+                      ]
+                        .filter(Boolean)
+                        .join(", "),
                     }));
                   }}
+                  showDistrict
+                  showVillage
                 />
+                <div>
+                  <Input
+                    label="Kode Pos"
+                    placeholder="5 digit angka"
+                    inputMode="numeric"
+                    maxLength={5}
+                    value={profileForm.postalCode}
+                    onChange={(e) =>
+                      setProfileForm({
+                        ...profileForm,
+                        postalCode: e.target.value.replace(/\D/g, "").slice(0, 5),
+                      })
+                    }
+                  />
+                </div>
                 <div>
                   <Input
                     label="WhatsApp"

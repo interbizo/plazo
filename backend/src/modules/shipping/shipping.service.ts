@@ -65,6 +65,13 @@ export class ShippingService {
       return [];
     }
 
+    // Tanpa API key layanan ongkir, pencarian destinasi tidak tersedia.
+    // Frontend memakai dropdown wilayah (Wilayah.id) + kode pos manual,
+    // sehingga cukup kembalikan array kosong alih-alih melempar error.
+    if (!this.isShippingApiConfigured()) {
+      return [];
+    }
+
     const payload = await this.getRajaongkir("/destination/domestic-destination", {
       search: keyword,
       limit,
@@ -110,6 +117,13 @@ export class ShippingService {
     const quantity = Math.max(1, dto.quantity || 1);
     const defaultWeight = Number(process.env.RAJAONGKIR_DEFAULT_WEIGHT_GRAM) || 1000;
     const weightGram = Math.max(1, Math.ceil((product.weightGram || defaultWeight) * quantity));
+
+    // Fallback aman saat layanan ongkir eksternal belum dikonfigurasi:
+    // sediakan opsi "Kurir Toko" agar checkout tidak gagal (400/500).
+    if (!this.isShippingApiConfigured()) {
+      return this.buildManualShipping(product.tenant, dto.destinationId, weightGram);
+    }
+
     const origin = await this.resolveOrigin(product.tenant);
     const courier = this.normalizeCourier(product.tenant.shippingCourierCode || undefined);
 
@@ -179,6 +193,54 @@ export class ShippingService {
     }
 
     return origin;
+  }
+
+  private isShippingApiConfigured(): boolean {
+    return Boolean(process.env.RAJAONGKIR_API_KEY);
+  }
+
+  /**
+   * Fallback saat layanan ongkir eksternal (RajaOngkir) tidak dikonfigurasi.
+   * Mengembalikan satu opsi "Kurir Toko" agar alur checkout tetap berjalan
+   * dan biaya ongkir dikonfirmasi manual oleh penjual.
+   */
+  private buildManualShipping(
+    tenant: {
+      city?: string | null;
+      province?: string | null;
+      shippingOriginId?: string | null;
+      shippingOriginLabel?: string | null;
+    },
+    destinationId: number | undefined,
+    weightGram: number,
+  ) {
+    const storedOriginId = Number(tenant.shippingOriginId);
+    const origin: ShippingDestination = {
+      id: Number.isInteger(storedOriginId) && storedOriginId > 0 ? storedOriginId : 0,
+      label:
+        tenant.shippingOriginLabel ||
+        [tenant.city, tenant.province].filter(Boolean).join(", ") ||
+        "Asal toko",
+    };
+
+    const option: ShippingOption = {
+      courierName: "Kurir Toko",
+      courierCode: "manual",
+      service: "Ongkir Manual",
+      description: "Biaya ongkir akan dikonfirmasi oleh penjual",
+      cost: Number(process.env.SHIPPING_FALLBACK_FLAT_RATE) || 0,
+      etd: "-",
+    };
+
+    return {
+      origin,
+      destinationId: destinationId ?? 0,
+      weightGram,
+      courier: "manual",
+      cheapest: option,
+      options: [option],
+      manual: true,
+    };
   }
 
   private normalizeLocationName(value?: string | null) {

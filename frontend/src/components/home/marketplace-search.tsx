@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
+import { CitySearchInput } from "@/components/ui/city-search-input";
 
 type TabKey = "all" | "product" | "service" | "store";
 
@@ -18,24 +19,34 @@ interface MarketplaceSearchProps {
 }
 
 /**
- * Search bar utama homepage: tab filter cepat + input kata kunci + tag populer.
+ * Search bar utama homepage: tab filter cepat + input kata kunci + kota + tag populer.
  * Semua/ Toko diarahkan ke /search, Produk ke /products, Jasa ke /services.
  */
 export function MarketplaceSearch({ popularTags = [] }: MarketplaceSearchProps) {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>("all");
   const [query, setQuery] = useState("");
+  const [city, setCity] = useState("");
 
-  const buildHref = (keyword: string, tabKey: TabKey) => {
+  const buildHref = (keyword: string, tabKey: TabKey, cityName: string) => {
     const q = keyword.trim();
-    const encoded = encodeURIComponent(q);
-    if (tabKey === "product") return `/products${q ? `?search=${encoded}` : ""}`;
-    if (tabKey === "service") return `/services${q ? `?search=${encoded}` : ""}`;
-    return `/search${q ? `?q=${encoded}` : ""}`;
+    const params = new URLSearchParams();
+    if (q) {
+      params.set(tabKey === "product" || tabKey === "service" ? "search" : "q", q);
+    }
+    if (cityName.trim()) params.set("city", cityName.trim());
+    const qs = params.toString();
+    const base =
+      tabKey === "product"
+        ? "/products"
+        : tabKey === "service"
+          ? "/services"
+          : "/search";
+    return qs ? `${base}?${qs}` : base;
   };
 
-  const go = (keyword: string, tabKey: TabKey = tab) => {
-    router.push(buildHref(keyword, tabKey));
+  const go = (keyword: string, tabKey: TabKey = tab, cityName: string = city) => {
+    router.push(buildHref(keyword, tabKey, cityName));
   };
 
   return (
@@ -50,7 +61,7 @@ export function MarketplaceSearch({ popularTags = [] }: MarketplaceSearchProps) 
               type="button"
               onClick={() => {
                 setTab(item.key);
-                go(query, item.key);
+                go(query, item.key, city);
               }}
               aria-pressed={active}
               className={
@@ -72,17 +83,28 @@ export function MarketplaceSearch({ popularTags = [] }: MarketplaceSearchProps) 
           e.preventDefault();
           go(query);
         }}
-        className="flex items-center gap-2 rounded-ds-lg border border-[var(--ds-border-default)] bg-white p-1.5 shadow-ds-medium"
+        className="flex flex-col gap-1.5 rounded-ds-lg border border-[var(--ds-border-default)] bg-white p-1.5 shadow-ds-medium sm:flex-row sm:items-center"
         role="search"
       >
-        <Search className="ml-2 h-5 w-5 shrink-0 text-[var(--ds-text-secondary)]" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Cari produk, jasa, atau toko di Plazo..."
-          aria-label="Kata kunci pencarian"
-          className="min-w-0 flex-1 bg-transparent py-2 text-sm text-[var(--ds-text-default)] placeholder:text-[var(--ds-text-tertiary)] focus:outline-none sm:text-base"
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Search className="ml-2 h-5 w-5 shrink-0 text-[var(--ds-text-secondary)]" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari produk, jasa, atau toko di Plazo..."
+            aria-label="Kata kunci pencarian"
+            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-[var(--ds-text-default)] placeholder:text-[var(--ds-text-tertiary)] focus:outline-none sm:text-base"
+          />
+        </div>
+        <div className="hidden h-8 w-px shrink-0 bg-[var(--ds-border-default)] sm:block" />
+        <CitySearchInput
+          className="shrink-0 sm:w-52"
+          inputClassName="border-0 bg-transparent focus:border-0 focus:ring-0"
+          placeholder="Kota (opsional)"
+          onSelect={(c) => setCity(c.name)}
+          onSubmitKeyword={(k) => setCity(k)}
+          onClear={() => setCity("")}
         />
         <button
           type="submit"

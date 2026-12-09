@@ -717,7 +717,99 @@ export class SellerService {
     return { message: "Halaman berhasil dihapus" };
   }
 
-  // ============ SELLER ANALYTICS ============
+  // ============ SELLER ANALYTICS (PERFORMA TOKO) ============
+
+  /**
+   * Ringkasan performa toko untuk dashboard seller:
+   * total tayangan, klik WhatsApp, total ulasan, rating, top listing, dan distribusi rating.
+   */
+  async getStorePerformance(userId: string) {
+    const tenant = await this.prisma.tenant.findFirst({
+      where: { ownerId: userId, deletedAt: null },
+    });
+    if (!tenant) throw new NotFoundException("No store found");
+
+    const [products, services, reviewAgg, reviewGrouped] = await Promise.all([
+      this.prisma.product.findMany({
+        where: { tenantId: tenant.id, deletedAt: null },
+        select: {
+          id: true,
+          name: true,
+          thumbnail: true,
+          viewCount: true,
+          whatsappClickCount: true,
+        },
+      }),
+      this.prisma.service.findMany({
+        where: { tenantId: tenant.id, deletedAt: null },
+        select: {
+          id: true,
+          name: true,
+          thumbnail: true,
+          viewCount: true,
+          whatsappClickCount: true,
+        },
+      }),
+      this.prisma.review.aggregate({
+        where: { receiverId: userId },
+        _avg: { rating: true },
+        _count: true,
+      }),
+      this.prisma.review.groupBy({
+        by: ["rating"],
+        where: { receiverId: userId },
+        _count: true,
+      }),
+    ]);
+
+    const listings = [
+      ...products.map((p) => ({ ...p, type: "product" as const })),
+      ...services.map((s) => ({ ...s, type: "service" as const })),
+    ];
+
+    const totalViews = listings.reduce((sum, l) => sum + (l.viewCount || 0), 0);
+    const totalWhatsappClicks = listings.reduce(
+      (sum, l) => sum + (l.whatsappClickCount || 0),
+      0,
+    );
+
+    const topByViews = [...listings]
+      .sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0))
+      .slice(0, 5);
+
+    const topByWhatsapp = [...listings]
+      .sort((a, b) => (b.whatsappClickCount || 0) - (a.whatsappClickCount || 0))
+      .slice(0, 5);
+
+    const distributionMap = new Map(
+      reviewGrouped.map((g) => [g.rating, g._count]),
+    );
+    const ratingDistribution = [1, 2, 3, 4, 5].map((rating) => ({
+      rating,
+      count: distributionMap.get(rating) || 0,
+    }));
+
+    const totalReviews = reviewAgg._count;
+    const averageRating = Math.round((reviewAgg._avg.rating || 0) * 100) / 100;
+    const conversionRate =
+      totalViews > 0
+        ? Math.round((totalWhatsappClicks / totalViews) * 10000) / 100
+        : 0;
+
+    return {
+      summary: {
+        totalViews,
+        totalWhatsappClicks,
+        totalReviews,
+        averageRating,
+        totalListings: listings.length,
+        conversionRate,
+      },
+      topByViews,
+      topByWhatsapp,
+      ratingDistribution,
+    };
+  }
 
   /* DISABLED - fitur dihapus
   async getAnalytics(userId: string, period = "30d") {

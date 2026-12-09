@@ -6,7 +6,6 @@ import { Store } from "lucide-react";
 import toast from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { LocationSelect } from "@/components/ui/location-select";
-import { ShippingDestinationSelect } from "@/components/ui/shipping-destination-select";
 import { authApi } from "@/services/auth.service";
 import { getErrorMessage } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth.store";
@@ -39,9 +38,9 @@ export default function StartSellingPage() {
     province: user?.province || "",
     city: user?.city || "",
     district: "",
+    village: "",
+    villageId: "",
     postalCode: "",
-    shippingOriginId: "",
-    shippingOriginLabel: "",
     referralCode: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -61,10 +60,8 @@ export default function StartSellingPage() {
       city: current.city || user?.city || "",
       district: current.district || getDistrictFromShippingLabel(user?.shippingDestinationLabel),
       postalCode: current.postalCode || user?.postalCode || "",
-      shippingOriginId: current.shippingOriginId || user?.shippingDestinationId || "",
-      shippingOriginLabel: current.shippingOriginLabel || user?.shippingDestinationLabel || "",
     }));
-  }, [user?.address, user?.city, user?.postalCode, user?.province, user?.shippingDestinationId, user?.shippingDestinationLabel]);
+  }, [user?.address, user?.city, user?.postalCode, user?.province, user?.shippingDestinationLabel]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -90,8 +87,8 @@ export default function StartSellingPage() {
     if (!form.province.trim()) nextErrors.province = "Provinsi toko wajib dipilih";
     if (form.city.trim().length < 2) nextErrors.city = "Kota toko wajib diisi";
     if (form.district.trim().length < 2) nextErrors.district = "Kecamatan toko wajib dipilih";
+    if (!form.village.trim()) nextErrors.village = "Kelurahan/Desa toko wajib dipilih";
     if (!/^\d{5}$/.test(form.postalCode)) nextErrors.postalCode = "Kode pos harus 5 digit";
-    if (!form.shippingOriginId) nextErrors.shippingOriginId = "Kelurahan dan kode pos wajib dipilih";
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors);
       return;
@@ -99,6 +96,10 @@ export default function StartSellingPage() {
 
     try {
       setIsSubmitting(true);
+      const shippingOriginLabel = [form.village, form.district, form.city, form.province]
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(", ");
       await authApi.createTenant({
         name: form.name.trim(),
         subdomain: form.subdomain,
@@ -106,8 +107,8 @@ export default function StartSellingPage() {
         province: form.province.trim(),
         city: form.city.trim(),
         postalCode: form.postalCode,
-        shippingOriginId: form.shippingOriginId,
-        shippingOriginLabel: form.shippingOriginLabel,
+        shippingOriginId: form.villageId || undefined,
+        shippingOriginLabel: shippingOriginLabel || undefined,
         referralCode: form.referralCode.trim() || undefined,
       });
       if (typeof window !== "undefined") {
@@ -143,39 +144,44 @@ export default function StartSellingPage() {
             provinceValue={form.province}
             cityValue={form.city}
             districtValue={form.district}
+            villageValue={form.village}
             onProvinceChange={(_, province) => {
-              setForm((current) => ({ ...current, province, city: "", district: "", postalCode: "", shippingOriginId: "", shippingOriginLabel: "" }));
-              setErrors((current) => ({ ...current, province: "", city: "", district: "", postalCode: "", shippingOriginId: "" }));
+              setForm((current) => ({ ...current, province, city: "", district: "", village: "", villageId: "", postalCode: "" }));
+              setErrors((current) => ({ ...current, province: "", city: "", district: "", village: "", postalCode: "" }));
             }}
             onCityChange={(_, city) => {
-              setForm((current) => ({ ...current, city, district: "", postalCode: "", shippingOriginId: "", shippingOriginLabel: "" }));
-              setErrors((current) => ({ ...current, city: "", district: "", postalCode: "", shippingOriginId: "" }));
+              setForm((current) => ({ ...current, city, district: "", village: "", villageId: "", postalCode: "" }));
+              setErrors((current) => ({ ...current, city: "", district: "", village: "", postalCode: "" }));
             }}
             onDistrictChange={(_, district) => {
-              setForm((current) => ({ ...current, district, postalCode: "", shippingOriginId: "", shippingOriginLabel: "" }));
-              setErrors((current) => ({ ...current, district: "", postalCode: "", shippingOriginId: "" }));
+              setForm((current) => ({ ...current, district, village: "", villageId: "", postalCode: "" }));
+              setErrors((current) => ({ ...current, district: "", village: "", postalCode: "" }));
+            }}
+            onVillageChange={(villageId, village) => {
+              setForm((current) => ({ ...current, villageId, village }));
+              setErrors((current) => ({ ...current, village: "" }));
             }}
             provinceError={errors.province}
             cityError={errors.city}
             districtError={errors.district}
+            villageError={errors.village}
             required
             showDistrict
+            showVillage
           />
           <p className="mt-1.5 text-xs text-gray-500">Pilih lokasi tempat toko beroperasi. Lokasi ini boleh berbeda dari alamat akun buyer.</p>
         </div>
-        <ShippingDestinationSelect
-          city={form.city}
-          province={form.province}
-          district={form.district}
-          value={form.shippingOriginId}
-          valueLabel={form.shippingOriginLabel}
+        <Input
+          id="store-postal-code"
+          label="Kode Pos"
+          placeholder="5 digit angka"
+          inputMode="numeric"
+          maxLength={5}
+          value={form.postalCode}
+          onChange={(event) => update("postalCode", event.target.value.replace(/\D/g, "").slice(0, 5))}
+          error={errors.postalCode}
           required
-          onChange={(destination) => {
-            setForm((current) => ({ ...current, postalCode: destination?.zipCode || "", shippingOriginId: destination ? String(destination.id) : "", shippingOriginLabel: destination?.label || "" }));
-            setErrors((current) => ({ ...current, postalCode: "", shippingOriginId: "" }));
-          }}
         />
-        <Input id="store-postal-code" label="Kode Pos" value={form.postalCode} error={errors.postalCode} readOnly required />
         <Input id="referral-code" label="Kode Referral (Opsional)" placeholder="Contoh: RIZKY-ABC123" value={form.referralCode} onChange={(event) => update("referralCode", event.target.value.toUpperCase())} error={errors.referralCode} />
         <div className="flex justify-end gap-3 pt-2">
           <button type="button" onClick={() => router.push("/dashboard")} className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">Batal</button>

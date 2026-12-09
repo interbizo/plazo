@@ -6,6 +6,8 @@ import type { SortBy } from "@/services/marketplace.service";
 import { ChevronDown, ChevronRight, Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LocationSelect } from "@/components/ui/location-select";
+import { CitySearchInput } from "@/components/ui/city-search-input";
+import type { CitySearchItem } from "@/services/region.service";
 
 
 interface FilterSidebarProps {
@@ -23,6 +25,7 @@ interface FilterSidebarProps {
   cityValue?: string;
   onProvinceChange?: (provinceId: string, provinceName: string) => void;
   onCityChange?: (cityId: string, cityName: string) => void;
+  onCityKeywordSelect?: (city: CitySearchItem) => void;
   onReset: () => void;
   priceLabel?: string;
 }
@@ -51,6 +54,7 @@ export function FilterSidebar({
   cityValue = "",
   onProvinceChange,
   onCityChange,
+  onCityKeywordSelect,
   onReset,
   priceLabel = "Harga",
 }: FilterSidebarProps) {
@@ -213,9 +217,17 @@ export function FilterSidebar({
             className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         </div>
-        {(onProvinceChange || onCityChange) && (
+        {(onProvinceChange || onCityChange || onCityKeywordSelect) && (
           <div className="mt-4">
             <h3 className="text-sm font-semibold text-gray-900 mb-2">Lokasi</h3>
+            {onCityKeywordSelect && (
+              <div className="mb-3">
+                <CitySearchInput
+                  placeholder="Ketik nama kota..."
+                  onSelect={onCityKeywordSelect}
+                />
+              </div>
+            )}
             <LocationSelect
               provinceValue={provinceValue}
               cityValue={cityValue}

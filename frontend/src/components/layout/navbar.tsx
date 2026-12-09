@@ -191,12 +191,25 @@ export function Navbar({ settings = {} }: NavbarProps) {
   ];
   const isLandingPage = pathname === "/";
 
+  // Halaman katalog sudah memiliki search bar sendiri, jadi sembunyikan search di header.
+  const catalogPrefixes = [
+    "/products",
+    "/services",
+    "/jobs",
+    "/forum",
+    "/articles",
+    "/kategori",
+  ];
+  const isCatalogPage = catalogPrefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+
   return (
     <nav className="sticky top-0 z-40">
       {/* Main navbar */}
       <div className="bg-brand shadow-ds-medium">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex h-14 items-center gap-4 sm:gap-6">
+          <div className="flex h-14 items-center justify-between gap-4 sm:gap-6">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2 shrink-0">
               {siteLogo ? (
@@ -219,7 +232,12 @@ export function Navbar({ settings = {} }: NavbarProps) {
               </span>
             </Link>
 
-            <div ref={searchWrapRef} className="relative mx-auto flex-1 min-w-0 max-w-xl">
+            <div
+              ref={searchWrapRef}
+              className={`mx-auto min-w-0 max-w-xl ${
+                isCatalogPage ? "hidden" : "relative flex-1"
+              }`}
+            >
               <form onSubmit={handleSearch} className="w-full">
                 <div className="flex">
                   <div className="relative flex-1">

@@ -10,6 +10,7 @@ import {
   Star,
   Zap,
   CreditCard,
+  BarChart3,
 } from "lucide-react";
 import { SeoStatusCard } from "@/components/seller/seo-status-card";
 import { UpgradePremiumBanner } from "@/components/seller/upgrade-premium-banner";
@@ -46,6 +47,12 @@ const mainActions = [
 ];
 
 const supportActions = [
+  {
+    href: "/seller/dashboard/analytics",
+    label: "Performa Toko",
+    icon: BarChart3,
+    desc: "Pantau tayangan, klik WhatsApp, dan rating listing toko Anda dalam grafik.",
+  },
   {
     href: "/seller/dashboard/store",
     label: "Pengaturan Toko",

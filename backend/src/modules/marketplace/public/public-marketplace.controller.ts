@@ -37,6 +37,16 @@ export class PublicMarketplaceController {
     return { counted };
   }
 
+  @Post("products/:id/whatsapp-click")
+  trackProductWhatsappClick(@Param("id") id: string) {
+    return this.publicService.trackWhatsappClick("product", id);
+  }
+
+  @Post("services/:id/whatsapp-click")
+  trackServiceWhatsappClick(@Param("id") id: string) {
+    return this.publicService.trackWhatsappClick("service", id);
+  }
+
   // ============ MARKETPLACE BROWSING ============
 
   @Get("homepage")

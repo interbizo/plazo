@@ -1162,29 +1162,20 @@ export class SubscriptionService implements OnModuleInit {
   }
 
   async getSubscriptionPayments(userId: string) {
-    try {
-      console.log(`[getSubscriptionPayments] Fetching for userId: ${userId}`);
-      
-      const tenant = await this.prisma.tenant.findFirst({
-        where: { ownerId: userId, deletedAt: null },
-      });
-      
-      if (!tenant) {
-        console.log(`[getSubscriptionPayments] Tenant not found for userId: ${userId}`);
-        throw new BadRequestException("Toko tidak ditemukan");
-      }
+    const tenant = await this.prisma.tenant.findFirst({
+      where: { ownerId: userId, deletedAt: null },
+    });
 
-      const payments = await this.prisma.subscriptionPayment.findMany({
-        where: { tenantId: tenant.id },
-        orderBy: { createdAt: "desc" },
-      });
-
-      console.log(`[getSubscriptionPayments] Found ${payments.length} payment records`);
-      return { data: payments };
-    } catch (error) {
-      console.error('[getSubscriptionPayments] Error:', error);
-      throw error;
+    if (!tenant) {
+      throw new BadRequestException("Toko tidak ditemukan");
     }
+
+    const payments = await this.prisma.subscriptionPayment.findMany({
+      where: { tenantId: tenant.id },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return { data: payments };
   }
 
   async getAffiliateDashboard(userId: string) {
@@ -1569,42 +1560,32 @@ export class SubscriptionService implements OnModuleInit {
   }
 
   async getAllSubscriptionPayments(status?: string) {
-    try {
-      console.log(`[Subscription Payments] Fetching payments with status: ${status || 'ALL'}`);
-      
-      const where: any = {};
-      if (status) where.status = status;
+    const where: any = {};
+    if (status) where.status = status;
 
-      const payments = await this.prisma.subscriptionPayment.findMany({
-        where,
-        include: {
-          tenant: {
-            select: {
-              id: true,
-              name: true,
-              subdomain: true,
-              owner: {
-                select: {
-                  id: true,
-                  firstName: true,
-                  lastName: true,
-                  email: true,
-                },
+    const payments = await this.prisma.subscriptionPayment.findMany({
+      where,
+      include: {
+        tenant: {
+          select: {
+            id: true,
+            name: true,
+            subdomain: true,
+            owner: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
               },
             },
           },
         },
-        orderBy: { createdAt: "desc" },
-      });
+      },
+      orderBy: { createdAt: "desc" },
+    });
 
-      console.log(`[Subscription Payments] Found ${payments.length} payments`);
-      return { data: payments };
-    } catch (error) {
-      console.error('[Subscription Payments] Error fetching payments:', error);
-      throw new BadRequestException(
-        `Failed to fetch subscription payments: ${error instanceof Error ? error.message : 'Unknown error'}`
-      );
-    }
+    return { data: payments };
   }
 
   async reviewSubscriptionPayment(
@@ -1626,247 +1607,19 @@ export class SubscriptionService implements OnModuleInit {
       throw new BadRequestException("Pembayaran sudah diproses sebelumnya");
     }
 
-    // Update payment status
-    const updated = await this.prisma.subscriptionPayment.update({
-      where: { id: paymentId },
-      data: {
-        status: dto.status,
-        reviewedBy: adminId,
-        reviewedAt: new Date(),
-        reviewNotes: dto.reviewNotes,
-        rejectionReason: dto.rejectionReason,
-      },
-    });
-
-    if (dto.status === "APPROVED") {
-      // Jika tenant masih dalam masa tenggang, renewal dihitung dari expired lama karena fitur premium tetap aktif.
-      const startDate = new Date();
-      let renewalDate = new Date(startDate);
-      renewalDate.setDate(renewalDate.getDate() + payment.durationDays);
-
-      const currentExpiry = payment.tenant.subscriptionExpiresAt;
-      const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-      if (
-        currentExpiry &&
-        currentExpiry.getTime() < startDate.getTime() &&
-        startDate.getTime() - currentExpiry.getTime() <= sevenDaysMs
-      ) {
-        renewalDate = new Date(currentExpiry);
-        renewalDate.setDate(renewalDate.getDate() + payment.durationDays);
-      }
-
-      const existingSub = await this.prisma.subscription.findUnique({
-        where: { tenantId: payment.tenantId },
-      });
-
-      if (existingSub) {
-        // Update existing subscription
-        await this.prisma.subscription.update({
-          where: { tenantId: payment.tenantId },
-          data: {
-            plan: payment.plan,
-            monthlyPrice: payment.amount,
-            isActive: true,
-            startDate,
-            renewalDate,
-            lastPaymentAt: new Date(),
-            lastPaymentAmount: payment.amount,
-            previousPlan: existingSub.plan,
-            upgradedAt: new Date(),
-          },
-        });
-      } else {
-        // Create new subscription
-        await this.prisma.subscription.create({
-          data: {
-            tenantId: payment.tenantId,
-            plan: payment.plan,
-            monthlyPrice: payment.amount,
-            isActive: true,
-            startDate,
-            renewalDate,
-            lastPaymentAt: new Date(),
-            lastPaymentAmount: payment.amount,
-          },
-        });
-      }
-
-      // Get plan config for feature flags and limits
-      const planConfig = await this.prisma.subscriptionPlanConfig.findUnique({
-        where: { plan: payment.plan },
-      });
-
-      const newTier = payment.plan === "FREE" ? "FREE" : "MEMBER";
-
-      // Update tenant with ALL subscription fields + feature flags
-      await this.prisma.tenant.update({
-        where: { id: payment.tenantId },
+    // ===== REJECTED: cukup satu penulisan status + notifikasi =====
+    if (dto.status === "REJECTED") {
+      const rejected = await this.prisma.subscriptionPayment.update({
+        where: { id: paymentId },
         data: {
-          subscriptionPlan: payment.plan,
-          sellerTier: newTier as any,
-          subscriptionExpiresAt: renewalDate,
-          postsLimit: planConfig?.postsLimit ?? 10,
-          // Sync feature flags from plan config
-          isVerified: planConfig?.canVerifiedBadge ?? false,
-          isFeatured: planConfig?.canFeaturedStore ?? false,
-          canHighlightProducts: planConfig?.canHighlightProducts ?? false,
-          canPriorityListing: planConfig?.canPriorityListing ?? false,
-          canAnalyticsAdvanced: planConfig?.canAdvancedAnalytics ?? false,
+          status: "REJECTED",
+          reviewedBy: adminId,
+          reviewedAt: new Date(),
+          reviewNotes: dto.reviewNotes,
+          rejectionReason: dto.rejectionReason,
         },
       });
 
-      // Create subscription history record
-      await this.prisma.subscriptionHistory.create({
-        data: {
-          tenantId: payment.tenantId,
-          fromPlan: payment.tenant.subscriptionPlan,
-          toPlan: payment.plan,
-          fromTier: payment.tenant.sellerTier,
-          toTier: newTier as any,
-          amount: payment.amount,
-          reason: "upgrade",
-          changedBy: adminId,
-        },
-      });
-
-      if (payment.affiliateUserId && payment.affiliateRate) {
-        const affiliateBonusAmount = Math.round(
-          payment.amount * payment.affiliateRate,
-        );
-
-        await this.prisma.affiliateBonus.upsert({
-          where: { subscriptionPaymentId: payment.id },
-          create: {
-            affiliateUserId: payment.affiliateUserId,
-            referredTenantId: payment.tenantId,
-            subscriptionPaymentId: payment.id,
-            affiliateType: payment.affiliateType || AffiliateType.GENERAL,
-            citySnapshot: payment.tenant.city || null,
-            rate: payment.affiliateRate,
-            subscriptionAmount: payment.amount,
-            bonusAmount: affiliateBonusAmount,
-            status: AffiliateBonusStatus.PENDING,
-          },
-          update: {
-            affiliateType: payment.affiliateType || AffiliateType.GENERAL,
-            citySnapshot: payment.tenant.city || null,
-            rate: payment.affiliateRate,
-            subscriptionAmount: payment.amount,
-            bonusAmount: affiliateBonusAmount,
-            status: AffiliateBonusStatus.PENDING,
-          },
-        });
-
-        await this.prisma.notification.create({
-          data: {
-            userId: payment.affiliateUserId,
-            tenantId: payment.tenantId,
-            type: "AFFILIATE_BONUS_PENDING",
-            title: "Bonus Affiliate Baru",
-            message: `Seller referral ${payment.tenant.name} berhasil berlangganan. Bonus Anda menunggu klaim.`,
-            referenceId: payment.id,
-            referenceType: "affiliate_bonus",
-            metadata: {
-              tenantId: payment.tenantId,
-              paymentId: payment.id,
-              amount: affiliateBonusAmount,
-              affiliateType: payment.affiliateType || AffiliateType.GENERAL,
-            },
-          },
-        });
-      }
-
-      // Create notification for seller with realtime delivery
-      const sellerNotification = await this.prisma.notification.create({
-        data: {
-          userId: payment.tenant.ownerId,
-          tenantId: payment.tenantId,
-          type: "SUBSCRIPTION_ACTIVATED",
-          title: "Langganan Diaktifkan",
-          message: `Pembayaran langganan ${payment.planName} Anda telah disetujui. Langganan aktif hingga ${renewalDate.toLocaleDateString("id-ID")}.`,
-          referenceId: payment.id,
-          referenceType: "subscription_payment",
-          metadata: {
-            paymentId: payment.id,
-            plan: payment.plan,
-            expiresAt: renewalDate.toISOString(),
-          },
-        },
-      });
-
-      // Send realtime notification to seller via WebSocket
-      try {
-        if (this.notificationEvents['chatGateway']) {
-          this.notificationEvents['chatGateway'].sendNotificationToUser(
-            payment.tenant.ownerId,
-            sellerNotification,
-          );
-        }
-      } catch (error) {
-        this.logger.warn('Failed to send WebSocket notification to seller', error);
-      }
-
-      // Send subscription upgrade email to seller (non-blocking)
-      const sellerUser = await this.prisma.user.findUnique({
-        where: { id: payment.tenant.ownerId },
-        select: { email: true, firstName: true },
-      });
-      if (sellerUser?.email) {
-        this.emailService.sendSubscriptionUpgradeEmail(
-          sellerUser.email,
-          sellerUser.firstName || "Seller",
-          payment.planName || payment.plan,
-        ).catch(() => {});
-      }
-
-      // Create notifications for all admins about successful upgrade with realtime delivery
-      const admins = await this.prisma.user.findMany({
-        where: { role: { in: ["ADMIN", "SUPER_ADMIN"] } },
-      });
-
-      // Create notifications with realtime WebSocket delivery
-      await Promise.all(
-        admins.map(async (admin) => {
-          const adminNotification = await this.prisma.notification.create({
-            data: {
-              userId: admin.id,
-              tenantId: payment.tenantId,
-              type: "SUBSCRIPTION_UPGRADED",
-              title: "Upgrade Langganan Berhasil",
-              message: `${payment.tenant.name} berhasil upgrade ke ${payment.planName} (Rp ${payment.amount.toLocaleString("id-ID")})`,
-              referenceId: payment.id,
-              referenceType: "subscription_payment",
-              metadata: {
-                paymentId: payment.id,
-                tenantId: payment.tenantId,
-                tenantName: payment.tenant.name,
-                plan: payment.plan,
-                planName: payment.planName,
-                amount: payment.amount,
-                previousPlan: existingSub?.plan || "FREE",
-                expiresAt: renewalDate.toISOString(),
-              },
-            },
-          });
-
-          // Send realtime notification via WebSocket
-          try {
-            if (this.notificationEvents['chatGateway']) {
-              this.notificationEvents['chatGateway'].sendNotificationToUser(
-                admin.id,
-                adminNotification,
-              );
-            }
-          } catch (error) {
-            this.logger.warn(`Failed to send WebSocket notification to admin ${admin.id}`, error);
-          }
-        }),
-      );
-
-      this.logger.log(
-        `Subscription activated for tenant ${payment.tenant.name} (${payment.plan})`,
-      );
-    } else {
       // Create notification for seller (rejected)
       await this.prisma.notification.create({
         data: {
@@ -1888,12 +1641,267 @@ export class SubscriptionService implements OnModuleInit {
       this.logger.log(
         `Subscription payment rejected for tenant ${payment.tenant.name} (${payment.plan})`,
       );
+
+      return {
+        message: "Pembayaran ditolak",
+        payment: rejected,
+      };
     }
 
+    // ===== APPROVED =====
+    // Jika tenant masih dalam masa tenggang, renewal dihitung dari expired lama karena fitur premium tetap aktif.
+    const startDate = new Date();
+    let renewalDate = new Date(startDate);
+    renewalDate.setDate(renewalDate.getDate() + payment.durationDays);
+
+    const currentExpiry = payment.tenant.subscriptionExpiresAt;
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    if (
+      currentExpiry &&
+      currentExpiry.getTime() < startDate.getTime() &&
+      startDate.getTime() - currentExpiry.getTime() <= sevenDaysMs
+    ) {
+      renewalDate = new Date(currentExpiry);
+      renewalDate.setDate(renewalDate.getDate() + payment.durationDays);
+    }
+
+    // Get plan config for feature flags and limits
+    const planConfig = await this.prisma.subscriptionPlanConfig.findUnique({
+      where: { plan: payment.plan },
+    });
+
+    const newTier = payment.plan === "FREE" ? "FREE" : "MEMBER";
+
+    // Semua perubahan state kritis dibungkus satu transaksi agar konsisten:
+    // status pembayaran, langganan, tenant, riwayat, dan bonus affiliate.
+    const { updated, previousPlan, affiliateBonusAmount } =
+      await this.prisma.$transaction(async (tx) => {
+        const updatedPayment = await tx.subscriptionPayment.update({
+          where: { id: paymentId },
+          data: {
+            status: "APPROVED",
+            reviewedBy: adminId,
+            reviewedAt: new Date(),
+            reviewNotes: dto.reviewNotes,
+          },
+        });
+
+        const existingSub = await tx.subscription.findUnique({
+          where: { tenantId: payment.tenantId },
+        });
+
+        if (existingSub) {
+          // Update existing subscription
+          await tx.subscription.update({
+            where: { tenantId: payment.tenantId },
+            data: {
+              plan: payment.plan,
+              monthlyPrice: payment.amount,
+              isActive: true,
+              startDate,
+              renewalDate,
+              lastPaymentAt: new Date(),
+              lastPaymentAmount: payment.amount,
+              previousPlan: existingSub.plan,
+              upgradedAt: new Date(),
+            },
+          });
+        } else {
+          // Create new subscription
+          await tx.subscription.create({
+            data: {
+              tenantId: payment.tenantId,
+              plan: payment.plan,
+              monthlyPrice: payment.amount,
+              isActive: true,
+              startDate,
+              renewalDate,
+              lastPaymentAt: new Date(),
+              lastPaymentAmount: payment.amount,
+            },
+          });
+        }
+
+        // Update tenant with ALL subscription fields + feature flags
+        await tx.tenant.update({
+          where: { id: payment.tenantId },
+          data: {
+            subscriptionPlan: payment.plan,
+            sellerTier: newTier as any,
+            subscriptionExpiresAt: renewalDate,
+            postsLimit: planConfig?.postsLimit ?? 10,
+            // Sync feature flags from plan config
+            isVerified: planConfig?.canVerifiedBadge ?? false,
+            isFeatured: planConfig?.canFeaturedStore ?? false,
+            canHighlightProducts: planConfig?.canHighlightProducts ?? false,
+            canPriorityListing: planConfig?.canPriorityListing ?? false,
+            canAnalyticsAdvanced: planConfig?.canAdvancedAnalytics ?? false,
+          },
+        });
+
+        // Create subscription history record
+        await tx.subscriptionHistory.create({
+          data: {
+            tenantId: payment.tenantId,
+            fromPlan: payment.tenant.subscriptionPlan,
+            toPlan: payment.plan,
+            fromTier: payment.tenant.sellerTier,
+            toTier: newTier as any,
+            amount: payment.amount,
+            reason: "upgrade",
+            changedBy: adminId,
+          },
+        });
+
+        let bonusAmount: number | null = null;
+        if (payment.affiliateUserId && payment.affiliateRate) {
+          bonusAmount = Math.round(payment.amount * payment.affiliateRate);
+
+          await tx.affiliateBonus.upsert({
+            where: { subscriptionPaymentId: payment.id },
+            create: {
+              affiliateUserId: payment.affiliateUserId,
+              referredTenantId: payment.tenantId,
+              subscriptionPaymentId: payment.id,
+              affiliateType: payment.affiliateType || AffiliateType.GENERAL,
+              citySnapshot: payment.tenant.city || null,
+              rate: payment.affiliateRate,
+              subscriptionAmount: payment.amount,
+              bonusAmount,
+              status: AffiliateBonusStatus.PENDING,
+            },
+            update: {
+              affiliateType: payment.affiliateType || AffiliateType.GENERAL,
+              citySnapshot: payment.tenant.city || null,
+              rate: payment.affiliateRate,
+              subscriptionAmount: payment.amount,
+              bonusAmount,
+              status: AffiliateBonusStatus.PENDING,
+            },
+          });
+        }
+
+        return {
+          updated: updatedPayment,
+          previousPlan: existingSub?.plan || "FREE",
+          affiliateBonusAmount: bonusAmount,
+        };
+      });
+
+    // ===== Efek samping (notifikasi/email/realtime) dijalankan setelah transaksi commit =====
+    if (payment.affiliateUserId && affiliateBonusAmount !== null) {
+      await this.prisma.notification.create({
+        data: {
+          userId: payment.affiliateUserId,
+          tenantId: payment.tenantId,
+          type: "AFFILIATE_BONUS_PENDING",
+          title: "Bonus Affiliate Baru",
+          message: `Seller referral ${payment.tenant.name} berhasil berlangganan. Bonus Anda menunggu klaim.`,
+          referenceId: payment.id,
+          referenceType: "affiliate_bonus",
+          metadata: {
+            tenantId: payment.tenantId,
+            paymentId: payment.id,
+            amount: affiliateBonusAmount,
+            affiliateType: payment.affiliateType || AffiliateType.GENERAL,
+          },
+        },
+      });
+    }
+
+    // Create notification for seller with realtime delivery
+    const sellerNotification = await this.prisma.notification.create({
+      data: {
+        userId: payment.tenant.ownerId,
+        tenantId: payment.tenantId,
+        type: "SUBSCRIPTION_ACTIVATED",
+        title: "Langganan Diaktifkan",
+        message: `Pembayaran langganan ${payment.planName} Anda telah disetujui. Langganan aktif hingga ${renewalDate.toLocaleDateString("id-ID")}.`,
+        referenceId: payment.id,
+        referenceType: "subscription_payment",
+        metadata: {
+          paymentId: payment.id,
+          plan: payment.plan,
+          expiresAt: renewalDate.toISOString(),
+        },
+      },
+    });
+
+    // Send realtime notification to seller via WebSocket
+    try {
+      if (this.notificationEvents['chatGateway']) {
+        this.notificationEvents['chatGateway'].sendNotificationToUser(
+          payment.tenant.ownerId,
+          sellerNotification,
+        );
+      }
+    } catch (error) {
+      this.logger.warn('Failed to send WebSocket notification to seller', error);
+    }
+
+    // Send subscription upgrade email to seller (non-blocking)
+    const sellerUser = await this.prisma.user.findUnique({
+      where: { id: payment.tenant.ownerId },
+      select: { email: true, firstName: true },
+    });
+    if (sellerUser?.email) {
+      this.emailService.sendSubscriptionUpgradeEmail(
+        sellerUser.email,
+        sellerUser.firstName || "Seller",
+        payment.planName || payment.plan,
+      ).catch(() => {});
+    }
+
+    // Create notifications for all admins about successful upgrade with realtime delivery
+    const admins = await this.prisma.user.findMany({
+      where: { role: { in: ["ADMIN", "SUPER_ADMIN"] } },
+    });
+
+    // Create notifications with realtime WebSocket delivery
+    await Promise.all(
+      admins.map(async (admin) => {
+        const adminNotification = await this.prisma.notification.create({
+          data: {
+            userId: admin.id,
+            tenantId: payment.tenantId,
+            type: "SUBSCRIPTION_UPGRADED",
+            title: "Upgrade Langganan Berhasil",
+            message: `${payment.tenant.name} berhasil upgrade ke ${payment.planName} (Rp ${payment.amount.toLocaleString("id-ID")})`,
+            referenceId: payment.id,
+            referenceType: "subscription_payment",
+            metadata: {
+              paymentId: payment.id,
+              tenantId: payment.tenantId,
+              tenantName: payment.tenant.name,
+              plan: payment.plan,
+              planName: payment.planName,
+              amount: payment.amount,
+              previousPlan,
+              expiresAt: renewalDate.toISOString(),
+            },
+          },
+        });
+
+        // Send realtime notification via WebSocket
+        try {
+          if (this.notificationEvents['chatGateway']) {
+            this.notificationEvents['chatGateway'].sendNotificationToUser(
+              admin.id,
+              adminNotification,
+            );
+          }
+        } catch (error) {
+          this.logger.warn(`Failed to send WebSocket notification to admin ${admin.id}`, error);
+        }
+      }),
+    );
+
+    this.logger.log(
+      `Subscription activated for tenant ${payment.tenant.name} (${payment.plan})`,
+    );
+
     return {
-      message: dto.status === "APPROVED" 
-        ? "Pembayaran disetujui dan langganan diaktifkan" 
-        : "Pembayaran ditolak",
+      message: "Pembayaran disetujui dan langganan diaktifkan",
       payment: updated,
     };
   }

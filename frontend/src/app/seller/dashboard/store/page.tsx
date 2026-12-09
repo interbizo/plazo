@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
 import { LocationSelect } from "@/components/ui/location-select";
-import { ShippingDestinationSelect } from "@/components/ui/shipping-destination-select";
 import {
   Store,
   ExternalLink,
@@ -556,7 +555,7 @@ export default function SellerStoreSettingsPage() {
     setIsSaving(true);
     try {
       if (form.city && form.province && !form.shippingOriginId) {
-        toast.error("Pilih kecamatan dan kode pos asal terlebih dahulu");
+        toast.error("Pilih kecamatan dan kelurahan asal terlebih dahulu");
         return;
       }
 
@@ -689,25 +688,26 @@ export default function SellerStoreSettingsPage() {
             provinceValue={form.province}
             cityValue={form.city}
             districtValue={form.districtId || form.district}
+            villageValue={form.shippingOriginId}
             onProvinceChange={handleProvinceChange}
             onCityChange={handleCityChange}
             onDistrictChange={handleDistrictChange}
-            showDistrict
-          />
-          <ShippingDestinationSelect
-            city={form.city}
-            province={form.province}
-            district={form.district}
-            value={form.shippingOriginId}
-            valueLabel={form.shippingOriginLabel}
-            required
-            onChange={(destination) => {
+            onVillageChange={(villageId, villageName) => {
               setForm((prev) => ({
                 ...prev,
-                shippingOriginId: destination ? String(destination.id) : "",
-                shippingOriginLabel: destination?.label || "",
+                shippingOriginId: villageId,
+                shippingOriginLabel: [
+                  villageName,
+                  prev.district,
+                  prev.city,
+                  prev.province,
+                ]
+                  .filter(Boolean)
+                  .join(", "),
               }));
             }}
+            showDistrict
+            showVillage
           />
           <div>
             <label

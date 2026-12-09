@@ -15,6 +15,7 @@ import { Pagination } from "@/components/shared/pagination";
 import { HomeButton } from "@/components/shared/home-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LocationSelect } from "@/components/ui/location-select";
+import { CitySearchInput } from "@/components/ui/city-search-input";
 import { JobListSkeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
@@ -183,6 +184,24 @@ function BrowseJobsContent() {
         />
         <div className="space-y-3">
           <div className="rounded-lg border border-gray-200 bg-white p-3">
+            <div className="mb-3">
+              <CitySearchInput
+                placeholder="Ketik nama kota..."
+                onSelect={(c) => {
+                  setCityInput(c.name);
+                  setCityIdInput("");
+                  setProvinceInput("");
+                  setProvinceIdInput("");
+                  updateURL({
+                    province: "",
+                    provinceId: "",
+                    city: c.name,
+                    cityId: "",
+                    page: "1",
+                  });
+                }}
+              />
+            </div>
             <LocationSelect
               provinceValue={provinceIdInput}
               cityValue={cityIdInput}

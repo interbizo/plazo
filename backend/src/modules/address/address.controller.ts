@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { AddressService } from "./address.service";
+import { CreateAddressDto, UpdateAddressDto } from "./address.dto";
 import { JwtAuthGuard } from "@common/guards/jwt-auth.guard";
 import { GetUser } from "@common/decorators/get-user.decorator";
 
@@ -30,21 +31,7 @@ export class AddressController {
   @Post()
   createAddress(
     @GetUser("id") userId: string,
-    @Body()
-    body: {
-      label: string;
-      name: string;
-      phone: string;
-      address: string;
-      province: string;
-      provinceId?: string;
-      city: string;
-      cityId?: string;
-      district: string;
-      districtId?: string;
-      postalCode: string;
-      isDefault?: boolean;
-    },
+    @Body() body: CreateAddressDto,
   ) {
     return this.addressService.createAddress(userId, body);
   }
@@ -53,7 +40,7 @@ export class AddressController {
   updateAddress(
     @GetUser("id") userId: string,
     @Param("id") addressId: string,
-    @Body() body: any,
+    @Body() body: UpdateAddressDto,
   ) {
     return this.addressService.updateAddress(userId, addressId, body);
   }

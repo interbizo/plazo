@@ -4,6 +4,7 @@ import {
   MinLength,
   MaxLength,
   IsOptional,
+  Matches,
 } from "class-validator";
 
 // Registrasi AKUN USER (pembeli): cukup salah satu (email atau nomor HP) + password.
@@ -122,17 +123,18 @@ export class CreateTenantDto {
   address: string;
 
   @IsString()
-  @MinLength(5)
-  @MaxLength(10)
+  @Matches(/^\d{5}$/, { message: "Kode pos harus 5 digit angka" })
   postalCode: string;
 
+  @IsOptional()
   @IsString()
   @MaxLength(50)
-  shippingOriginId: string;
+  shippingOriginId?: string;
 
+  @IsOptional()
   @IsString()
   @MaxLength(255)
-  shippingOriginLabel: string;
+  shippingOriginLabel?: string;
 
   @IsOptional()
   @IsString()
@@ -251,8 +253,7 @@ export class UpdateProfileDto {
 
   @IsOptional()
   @IsString()
-  @MinLength(5)
-  @MaxLength(10)
+  @Matches(/^\d{5}$/, { message: "Kode pos harus 5 digit angka" })
   postalCode?: string;
 
   @IsOptional()

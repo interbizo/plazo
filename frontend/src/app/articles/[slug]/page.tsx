@@ -2,15 +2,25 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays } from "lucide-react";
+import { ArrowLeft, Briefcase, CalendarDays, Package } from "lucide-react";
 import { serverApi } from "@/lib/server-api";
 import { resolveImageUrl } from "@/lib/image-url";
+import { formatPrice } from "@/lib/utils";
 import { ArticleViewTracker } from "@/components/articles/article-view-tracker";
 import { SafeHtml } from "@/components/ui/safe-html";
 import type { Article } from "@/types";
 
 interface ArticleDetailPageProps {
   params: Promise<{ slug: string }>;
+}
+
+interface RelatedListing {
+  id: string;
+  name: string;
+  slug: string | null;
+  thumbnail?: string | null;
+  price?: number;
+  basePrice?: number;
 }
 
 function formatDate(value?: string | null) {
@@ -20,6 +30,62 @@ function formatDate(value?: string | null) {
     month: "long",
     year: "numeric",
   });
+}
+
+function RelatedListingBlock({
+  title,
+  hrefPrefix,
+  icon: Icon,
+  items,
+}: {
+  title: string;
+  hrefPrefix: string;
+  icon: typeof Package;
+  items: RelatedListing[];
+}) {
+  if (items.length === 0) return null;
+  return (
+    <section className="mx-auto max-w-4xl px-4 pt-10 sm:px-6 lg:px-8">
+      <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
+        <Icon className="h-5 w-5 text-blue-600" />
+        {title}
+      </h2>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {items.map((item) => {
+          const price = item.price ?? item.basePrice ?? 0;
+          return (
+            <Link
+              key={item.id}
+              href={`${hrefPrefix}/${item.slug}`}
+              className="group rounded-lg border border-gray-200 bg-white p-3 transition hover:border-blue-200 hover:shadow-sm"
+            >
+              <div className="mb-3 aspect-square w-full overflow-hidden rounded-md bg-gray-100">
+                {item.thumbnail ? (
+                  <Image
+                    src={resolveImageUrl(item.thumbnail)}
+                    alt={item.name}
+                    width={240}
+                    height={240}
+                    className="h-full w-full object-cover transition group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-gray-300">
+                    <Icon className="h-8 w-8" />
+                  </div>
+                )}
+              </div>
+              <h3 className="line-clamp-2 text-sm font-medium text-gray-900">
+                {item.name}
+              </h3>
+              <p className="mt-1 text-sm font-semibold text-blue-600">
+                {price > 0 ? formatPrice(price) : "Hubungi Penjual"}
+              </p>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
 
 async function getArticle(slug: string) {
@@ -97,6 +163,12 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
 
   const article: Article = payload.article;
   const related: Article[] = payload.related || [];
+  const relatedProducts: RelatedListing[] = (payload.relatedProducts || []).filter(
+    (item: RelatedListing) => item.slug,
+  );
+  const relatedServices: RelatedListing[] = (payload.relatedServices || []).filter(
+    (item: RelatedListing) => item.slug,
+  );
   const thumbnail = article.thumbnail ? resolveImageUrl(article.thumbnail) : "";
   const jsonLd = {
     "@context": "https://schema.org",
@@ -209,6 +281,20 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
           )}
         </div>
       </article>
+
+      <RelatedListingBlock
+        title="Produk Terkait"
+        hrefPrefix="/products"
+        icon={Package}
+        items={relatedProducts}
+      />
+
+      <RelatedListingBlock
+        title="Jasa Terkait"
+        hrefPrefix="/services"
+        icon={Briefcase}
+        items={relatedServices}
+      />
 
       {related.length > 0 && (
         <section className="mx-auto max-w-4xl px-4 pb-12 sm:px-6 lg:px-8">

@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 interface SearchPageProps {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; city?: string }>;
 }
 
 const LIMIT_PER_CATEGORY = 10;
@@ -21,8 +21,9 @@ const LIMIT_PER_CATEGORY = 10;
 export default async function SearchPage({ searchParams }: SearchPageProps) {
   const params = await searchParams;
   const q = (params.q || "").trim();
+  const city = (params.city || "").trim();
 
-  if (!q) {
+  if (!q && !city) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-20 text-center">
         <PackageSearch className="mx-auto h-12 w-12 text-gray-300" />
@@ -36,8 +37,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   }
 
   const [products, services, articles, jobs, forum] = await Promise.allSettled([
-    serverApi.getProducts({ search: q, limit: LIMIT_PER_CATEGORY }),
-    serverApi.getServices({ search: q, limit: LIMIT_PER_CATEGORY }),
+    serverApi.getProducts({ search: q, city, limit: LIMIT_PER_CATEGORY }),
+    serverApi.getServices({ search: q, city, limit: LIMIT_PER_CATEGORY }),
     serverApi.getArticles({ search: q, limit: LIMIT_PER_CATEGORY }),
     serverApi.getJobs({ search: q, limit: LIMIT_PER_CATEGORY }),
     serverApi.getForumPosts({ search: q, limit: LIMIT_PER_CATEGORY }),

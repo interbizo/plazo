@@ -1,59 +1,38 @@
 import { Controller, Get, Param } from "@nestjs/common";
+import { RegionService } from "./region.service";
 
 /**
- * Proxy for Indonesian region data API.
- * Uses emsifa/api-wilayah-indonesia (free, no API key needed).
- * Source: https://github.com/emsifa/api-wilayah-indonesia
+ * Proxy data wilayah administratif Indonesia berbasis Wilayah.id (gratis, tanpa API key).
+ * Sumber: https://wilayah.id
  *
- * This proxy avoids CORS issues and allows caching on our server.
+ * Proxy ini menghindari masalah CORS dan memungkinkan caching di server.
+ * Format respons dinormalisasi menjadi array `{ code, name }`.
  */
-
-const BASE_URL =
-  "https://emsifa.github.io/api-wilayah-indonesia/api";
-
-@Controller("api/regions")
+@Controller("api/region")
 export class RegionController {
-  /**
-   * Get all provinces
-   * GET /api/regions/provinces
-   */
+  constructor(private readonly regionService: RegionService) {}
+
+  /** GET /api/region/provinces */
   @Get("provinces")
-  async getProvinces() {
-    const res = await fetch(`${BASE_URL}/provinces.json`);
-    if (!res.ok) return [];
-    return res.json();
+  getProvinces() {
+    return this.regionService.getProvinces();
   }
 
-  /**
-   * Get cities/regencies by province ID
-   * GET /api/regions/provinces/:id/cities
-   */
-  @Get("provinces/:id/cities")
-  async getCities(@Param("id") provinceId: string) {
-    const res = await fetch(`${BASE_URL}/regencies/${provinceId}.json`);
-    if (!res.ok) return [];
-    return res.json();
+  /** GET /api/region/regencies/:provinceCode → kabupaten/kota */
+  @Get("regencies/:provinceCode")
+  getRegencies(@Param("provinceCode") provinceCode: string) {
+    return this.regionService.getRegencies(provinceCode);
   }
 
-  /**
-   * Get districts by city/regency ID
-   * GET /api/regions/cities/:id/districts
-   */
-  @Get("cities/:id/districts")
-  async getDistricts(@Param("id") cityId: string) {
-    const res = await fetch(`${BASE_URL}/districts/${cityId}.json`);
-    if (!res.ok) return [];
-    return res.json();
+  /** GET /api/region/districts/:regencyCode → kecamatan */
+  @Get("districts/:regencyCode")
+  getDistricts(@Param("regencyCode") regencyCode: string) {
+    return this.regionService.getDistricts(regencyCode);
   }
 
-  /**
-   * Get villages by district ID (optional, for more granularity)
-   * GET /api/regions/districts/:id/villages
-   */
-  @Get("districts/:id/villages")
-  async getVillages(@Param("id") districtId: string) {
-    const res = await fetch(`${BASE_URL}/villages/${districtId}.json`);
-    if (!res.ok) return [];
-    return res.json();
+  /** GET /api/region/villages/:districtCode → kelurahan/desa */
+  @Get("villages/:districtCode")
+  getVillages(@Param("districtCode") districtCode: string) {
+    return this.regionService.getVillages(districtCode);
   }
 }

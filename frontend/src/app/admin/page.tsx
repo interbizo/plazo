@@ -12,6 +12,7 @@ import {
   Bell,
   FolderTree,
   Settings,
+  BarChart3,
 } from "lucide-react";
 
 const moderationCards = [
@@ -60,6 +61,12 @@ const moderationCards = [
 ];
 
 const quickLinks = [
+  {
+    href: "/admin/analytics",
+    label: "Analitik Marketplace",
+    icon: BarChart3,
+    desc: "Pantau tayangan, klik WhatsApp, dan rating seluruh toko dalam grafik.",
+  },
   {
     href: "/admin/kyc",
     label: "Review KYC",

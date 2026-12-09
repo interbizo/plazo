@@ -91,6 +91,11 @@ export class SellerController {
 
   // ============ ANALYTICS ============
 
+  @Get("analytics/performance")
+  getStorePerformance(@GetUser("id") userId: string) {
+    return this.sellerService.getStorePerformance(userId);
+  }
+
   /* DISABLED - fitur dihapus
   @Get("analytics")
   getAnalytics(

@@ -12,6 +12,7 @@ import {
   BookOpen,
   FileText,
   MessageSquare,
+  MessageCircle,
   Gift,
   CreditCard,
   Upload,
@@ -22,6 +23,12 @@ import {
   PlatformSetting,
   CacheStats,
 } from "@/services/platform-settings.service";
+import {
+  AUTO_TEXT_PLACEHOLDERS,
+  DEFAULT_WHATSAPP_AUTO_TEXT,
+  WHATSAPP_AUTO_TEXT_KEY,
+  buildAutoTextMessage,
+} from "@/lib/whatsapp-checkout";
 import { uploadApi } from "@/services/upload.service";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +57,7 @@ export default function PlatformSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [updatingKey, setUpdatingKey] = useState<string | null>(null);
   const [clearingCache, setClearingCache] = useState(false);
-  const [activeTab, setActiveTab] = useState<"modules" | "maintenance" | "cache" | "payment">("modules");
+  const [activeTab, setActiveTab] = useState<"modules" | "maintenance" | "cache" | "payment" | "autotext">("modules");
   const [confirmFlush, setConfirmFlush] = useState("");
   const [isUploadingQris, setIsUploadingQris] = useState(false);
   const qrisInputRef = useRef<HTMLInputElement>(null);
@@ -76,6 +83,10 @@ export default function PlatformSettingsPage() {
     qrisImageUrl: "",
   });
 
+  const [autoTextForm, setAutoTextForm] = useState({
+    template: DEFAULT_WHATSAPP_AUTO_TEXT,
+  });
+
   const loadSettings = useCallback(async () => {
     try {
       const data = await platformSettingsService.getAll();
@@ -91,6 +102,9 @@ export default function PlatformSettingsPage() {
         accountNumber: getVal("payment.account_number"),
         accountName: getVal("payment.account_name"),
         qrisImageUrl: getVal("payment.qris_image_url"),
+      });
+      setAutoTextForm({
+        template: getVal(WHATSAPP_AUTO_TEXT_KEY) || DEFAULT_WHATSAPP_AUTO_TEXT,
       });
     } catch (error) {
       toast.error(`Gagal memuat platform settings: ${getErrorMessage(error)}`);
@@ -224,6 +238,23 @@ export default function PlatformSettingsPage() {
     }
   };
 
+  const handleSaveAutoText = async () => {
+    setUpdatingKey("whatsapp.autotext");
+    try {
+      await platformSettingsService.update(
+        WHATSAPP_AUTO_TEXT_KEY,
+        autoTextForm.template,
+        "Template pesan WhatsApp otomatis (auto text) dari data lead",
+      );
+      toast.success("Template auto text berhasil disimpan");
+      loadSettings();
+    } catch (error) {
+      toast.error(`Gagal menyimpan template auto text: ${getErrorMessage(error)}`);
+    } finally {
+      setUpdatingKey(null);
+    }
+  };
+
   const handleFlushAll = async () => {
     if (confirmFlush !== "CONFIRM") {
       toast.error('Ketik "CONFIRM" terlebih dahulu');
@@ -248,6 +279,10 @@ export default function PlatformSettingsPage() {
 
   const moduleSettings = settings.filter((s) => s.key.startsWith("module."));
   const maintenanceEnabled = isEnabled("maintenance.enabled");
+  const autoTextPreview = buildAutoTextMessage(
+    autoTextForm.template,
+    Object.fromEntries(AUTO_TEXT_PLACEHOLDERS.map((p) => [p.key, p.sample])),
+  );
 
   if (loading) {
     return (
@@ -290,6 +325,7 @@ export default function PlatformSettingsPage() {
           { id: "modules", label: "Toggle Module", icon: <Zap className="h-4 w-4" /> },
           { id: "maintenance", label: "Maintenance Mode", icon: <Shield className="h-4 w-4" /> },
           { id: "payment", label: "Pembayaran", icon: <CreditCard className="h-4 w-4" /> },
+          { id: "autotext", label: "Auto Text", icon: <MessageCircle className="h-4 w-4" /> },
           { id: "cache", label: "Cache", icon: <Database className="h-4 w-4" /> },
         ] as const).map((tab) => (
           <button
@@ -527,6 +563,87 @@ export default function PlatformSettingsPage() {
             >
               Simpan Pengaturan Pembayaran
             </Button>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "autotext" && (
+        <div className="space-y-6">
+          <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-5">
+            <div>
+              <h3 className="font-semibold text-gray-900">Template Auto Text WhatsApp</h3>
+              <p className="mt-1 text-sm text-gray-500">
+                Pesan otomatis yang terisi dari data lead saat pembeli menekan tombol
+                WhatsApp pada halaman produk/jasa. Gunakan placeholder di bawah agar
+                data terisi otomatis. Baris dengan placeholder opsional yang kosong akan
+                dihapus otomatis.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Placeholder tersedia
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {AUTO_TEXT_PLACEHOLDERS.map((ph) => (
+                  <button
+                    key={ph.key}
+                    type="button"
+                    title={ph.label}
+                    onClick={() =>
+                      setAutoTextForm((f) => ({
+                        template: `${f.template}{${ph.key}}`,
+                      }))
+                    }
+                    className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
+                  >
+                    {`{${ph.key}}`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Template Pesan
+                </label>
+                <textarea
+                  rows={12}
+                  value={autoTextForm.template}
+                  onChange={(e) =>
+                    setAutoTextForm((f) => ({ ...f, template: e.target.value }))
+                  }
+                  className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Pratinjau
+                </label>
+                <div className="h-full min-h-[8rem] whitespace-pre-wrap rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
+                  {autoTextPreview || "Pratinjau kosong"}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Button
+                onClick={handleSaveAutoText}
+                disabled={updatingKey === "whatsapp.autotext"}
+                isLoading={updatingKey === "whatsapp.autotext"}
+              >
+                Simpan Template Auto Text
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  setAutoTextForm({ template: DEFAULT_WHATSAPP_AUTO_TEXT })
+                }
+              >
+                Gunakan Template Bawaan
+              </Button>
+            </div>
           </div>
         </div>
       )}

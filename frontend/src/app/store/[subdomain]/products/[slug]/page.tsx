@@ -7,6 +7,8 @@ import Link from "next/link";
 import { marketplaceApi } from "@/services/marketplace.service";
 import { chatApi } from "@/services/chat.service";
 import { shippingApi } from "@/services/shipping.service";
+import { trackWhatsappClick } from "@/services/analytics.service";
+import { platformSettingsService } from "@/services/platform-settings.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { formatPrice, formatDate } from "@/lib/utils";
 import { createWhatsAppCheckoutUrl, type WhatsAppCheckoutShippingEstimate } from "@/lib/whatsapp-checkout";
@@ -114,6 +116,15 @@ export default function StoreProductDetailPage() {
     useState<WhatsAppCheckoutShippingEstimate | null>(null);
   const [isShippingLoading, setIsShippingLoading] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [autoTextTemplate, setAutoTextTemplate] = useState<string | null>(null);
+
+  // Ambil template "auto text" WhatsApp yang diatur admin (opsional).
+  useEffect(() => {
+    platformSettingsService
+      .getWhatsappAutoText()
+      .then(setAutoTextTemplate)
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -227,7 +238,7 @@ export default function StoreProductDetailPage() {
   const buyerShippingDestinationLabel =
     user?.shippingDestinationLabel || [user?.city, user?.province, user?.postalCode].filter(Boolean).join(", ");
   const needsShippingEstimate = !product.isDigital && product.productType !== "DIGITAL";
-  const hasBuyerShippingDestination = Boolean(user?.shippingDestinationId);
+  const hasBuyerAddress = Boolean(buyerAddress || user?.shippingDestinationId);
   const whatsappDisabledLabel = !isAuthenticated
     ? "Login untuk checkout"
     : isShippingLoading
@@ -246,18 +257,18 @@ export default function StoreProductDetailPage() {
       return;
     }
 
-    if (needsShippingEstimate && !hasBuyerShippingDestination) {
+    if (needsShippingEstimate && !hasBuyerAddress) {
       setIsProfileModalOpen(true);
       return;
     }
 
     let estimate = shippingEstimate;
     if (needsShippingEstimate) {
-      const destinationId = Number(user?.shippingDestinationId);
-      if (!Number.isFinite(destinationId) || destinationId <= 0) {
-        setIsProfileModalOpen(true);
-        return;
-      }
+      const numericDestinationId = Number(user?.shippingDestinationId);
+      const destinationId =
+        Number.isFinite(numericDestinationId) && numericDestinationId > 0
+          ? numericDestinationId
+          : undefined;
 
       setIsShippingLoading(true);
       try {
@@ -284,6 +295,7 @@ export default function StoreProductDetailPage() {
       }
     }
 
+    trackWhatsappClick("product", product.id);
     window.open(
       createWhatsAppCheckoutUrl({
         phoneNumber: tenant.contactWhatsapp,
@@ -297,6 +309,7 @@ export default function StoreProductDetailPage() {
         optionValue: selectedVariantLabel || undefined,
         itemUrl: currentPageUrl,
         shippingEstimate: estimate,
+        autoTextTemplate,
       }),
       "_blank",
       "noreferrer",

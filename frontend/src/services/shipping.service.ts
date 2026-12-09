@@ -108,7 +108,7 @@ export const shippingApi = {
 
   estimateProduct: (data: {
     productId: string;
-    destinationId: number;
+    destinationId?: number;
     quantity?: number;
     courier?: string;
   }) => api.post<{ data: ProductShippingEstimate }>("/api/shipping/estimate", data),

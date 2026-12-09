@@ -14,7 +14,6 @@ import {
   XCircle,
   X,
   RefreshCw,
-  Clock,
   ImageIcon,
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -85,15 +84,10 @@ export default function AdminSubscriptionPaymentsPage() {
     setIsLoading(true);
     try {
       const status = statusFilter === "ALL" ? undefined : statusFilter;
-      console.log('[Subscription Payments] Fetching with status:', status);
-      
       const { data } = await adminApi.getSubscriptionPayments(status);
-      console.log('[Subscription Payments] Response:', data);
-      
       setPayments(data?.data || []);
     } catch (error: any) {
-      console.error('[Subscription Payments] Error:', error);
-      const errorMessage = error?.response?.data?.message || error?.message || "Gagal memuat data pembayaran - Internal Server Error";
+      const errorMessage = error?.response?.data?.message || error?.message || "Gagal memuat data pembayaran";
       toast.error(errorMessage);
       setPayments([]);
     } finally {

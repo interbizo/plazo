@@ -1,4 +1,5 @@
 import api from "@/lib/api";
+import { WHATSAPP_AUTO_TEXT_KEY } from "@/lib/whatsapp-checkout";
 
 export interface PlatformSetting {
   id: string;
@@ -94,5 +95,12 @@ export const platformSettingsService = {
       accountName: flags["payment.account_name"] || "",
       qrisImageUrl: flags["payment.qris_image_url"] || "",
     };
+  },
+
+  // Ambil template "auto text" WhatsApp yang diatur admin (null = pakai bawaan)
+  async getWhatsappAutoText(): Promise<string | null> {
+    const flags = await this.getPublicFlags();
+    const value = flags[WHATSAPP_AUTO_TEXT_KEY];
+    return value && value.trim() ? value : null;
   },
 };

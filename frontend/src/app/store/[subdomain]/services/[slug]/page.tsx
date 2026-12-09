@@ -6,6 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { marketplaceApi } from "@/services/marketplace.service";
 import { chatApi } from "@/services/chat.service";
+import { trackWhatsappClick } from "@/services/analytics.service";
+import { platformSettingsService } from "@/services/platform-settings.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { formatPrice, formatDate } from "@/lib/utils";
 import { createWhatsAppCheckoutUrl } from "@/lib/whatsapp-checkout";
@@ -76,6 +78,15 @@ export default function StoreServiceDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedTier, setSelectedTier] = useState("BASIC");
   const [selectedImage, setSelectedImage] = useState(0);
+  const [autoTextTemplate, setAutoTextTemplate] = useState<string | null>(null);
+
+  // Ambil template "auto text" WhatsApp yang diatur admin (opsional).
+  useEffect(() => {
+    platformSettingsService
+      .getWhatsappAutoText()
+      .then(setAutoTextTemplate)
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const fetchService = async () => {
@@ -198,6 +209,7 @@ export default function StoreServiceDetailPage() {
         optionLabel: selectedPackage ? "Paket" : undefined,
         optionValue: selectedPackage?.title || selectedPackage?.tier,
         itemUrl: currentPageUrl,
+        autoTextTemplate,
       })
     : "";
 
@@ -330,7 +342,12 @@ export default function StoreServiceDetailPage() {
                 Hubungi Penjual
               </Button>
               {canShowWhatsapp && (
-                <a href={whatsappHref} target="_blank" rel="nofollow noreferrer">
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="nofollow noreferrer"
+                  onClick={() => trackWhatsappClick("service", service.id)}
+                >
                   <Button size="lg" className="w-full bg-green-600 hover:bg-green-700">
                     <Phone className="mr-2 h-4 w-4" />
                     Checkout via WhatsApp

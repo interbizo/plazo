@@ -1,4 +1,4 @@
-import { IsString, IsEmail, IsOptional, IsBoolean, IsIn, MaxLength, MinLength } from "class-validator";
+import { IsString, IsEmail, IsOptional, IsBoolean, IsIn, MaxLength, MinLength, Matches } from "class-validator";
 
 export class CreateTenantDto {
   @IsString()
@@ -27,17 +27,18 @@ export class CreateTenantDto {
   address: string;
 
   @IsString()
-  @MinLength(5)
-  @MaxLength(10)
+  @Matches(/^\d{5}$/, { message: "Kode pos harus 5 digit angka" })
   postalCode: string;
 
+  @IsOptional()
   @IsString()
   @MaxLength(50)
-  shippingOriginId: string;
+  shippingOriginId?: string;
 
+  @IsOptional()
   @IsString()
   @MaxLength(255)
-  shippingOriginLabel: string;
+  shippingOriginLabel?: string;
 
   @IsOptional()
   @IsString()

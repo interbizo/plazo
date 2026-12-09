@@ -2151,6 +2151,128 @@ export class AdminService {
     return { message: "Pesanan berhasil dibatalkan oleh admin", order: updated };
   }
 
+  // ============ MARKETPLACE PERFORMANCE ANALYTICS ============
+
+  /**
+   * Analitik performa marketplace untuk admin: total tayangan, klik WhatsApp,
+   * rating, distribusi rating, dan toko teratas berdasarkan engagement.
+   */
+  async getMarketplaceAnalytics(limit = 10) {
+    const [
+      productStats,
+      serviceStats,
+      reviewAgg,
+      reviewGrouped,
+      productGroups,
+      serviceGroups,
+    ] = await Promise.all([
+      this.prisma.product.aggregate({
+        where: { deletedAt: null },
+        _sum: { viewCount: true, whatsappClickCount: true },
+        _count: true,
+      }),
+      this.prisma.service.aggregate({
+        where: { deletedAt: null },
+        _sum: { viewCount: true, whatsappClickCount: true },
+        _count: true,
+      }),
+      this.prisma.review.aggregate({
+        _avg: { rating: true },
+        _count: true,
+      }),
+      this.prisma.review.groupBy({
+        by: ["rating"],
+        _count: true,
+      }),
+      this.prisma.product.groupBy({
+        by: ["tenantId"],
+        where: { deletedAt: null },
+        _sum: { viewCount: true, whatsappClickCount: true },
+      }),
+      this.prisma.service.groupBy({
+        by: ["tenantId"],
+        where: { deletedAt: null },
+        _sum: { viewCount: true, whatsappClickCount: true },
+      }),
+    ]);
+
+    const totalViews =
+      (productStats._sum.viewCount || 0) + (serviceStats._sum.viewCount || 0);
+    const totalWhatsappClicks =
+      (productStats._sum.whatsappClickCount || 0) +
+      (serviceStats._sum.whatsappClickCount || 0);
+
+    const distributionMap = new Map(
+      reviewGrouped.map((g) => [g.rating, g._count]),
+    );
+    const ratingDistribution = [1, 2, 3, 4, 5].map((rating) => ({
+      rating,
+      count: distributionMap.get(rating) || 0,
+    }));
+
+    // Gabungkan agregat produk + jasa per tenant
+    const tenantMap = new Map<
+      string,
+      { views: number; whatsappClicks: number }
+    >();
+    for (const g of [...productGroups, ...serviceGroups]) {
+      const entry = tenantMap.get(g.tenantId) || { views: 0, whatsappClicks: 0 };
+      entry.views += g._sum.viewCount || 0;
+      entry.whatsappClicks += g._sum.whatsappClickCount || 0;
+      tenantMap.set(g.tenantId, entry);
+    }
+
+    const sortedTenants = [...tenantMap.entries()]
+      .map(([tenantId, stats]) => ({ tenantId, ...stats }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, limit);
+
+    const tenantIds = sortedTenants.map((t) => t.tenantId);
+    const tenants = tenantIds.length
+      ? await this.prisma.tenant.findMany({
+          where: { id: { in: tenantIds } },
+          select: { id: true, name: true, subdomain: true, logo: true },
+        })
+      : [];
+    const tenantInfoMap = new Map(tenants.map((t) => [t.id, t]));
+
+    const topStores = sortedTenants.map((t) => {
+      const info = tenantInfoMap.get(t.tenantId);
+      return {
+        tenantId: t.tenantId,
+        name: info?.name || "Toko",
+        subdomain: info?.subdomain || null,
+        logo: info?.logo || null,
+        views: t.views,
+        whatsappClicks: t.whatsappClicks,
+      };
+    });
+
+    const topStoresByWhatsapp = [...topStores].sort(
+      (a, b) => b.whatsappClicks - a.whatsappClicks,
+    );
+
+    const conversionRate =
+      totalViews > 0
+        ? Math.round((totalWhatsappClicks / totalViews) * 10000) / 100
+        : 0;
+
+    return {
+      summary: {
+        totalViews,
+        totalWhatsappClicks,
+        totalReviews: reviewAgg._count,
+        averageRating: Math.round((reviewAgg._avg.rating || 0) * 100) / 100,
+        totalProducts: productStats._count,
+        totalServices: serviceStats._count,
+        conversionRate,
+      },
+      topStores,
+      topStoresByWhatsapp: topStoresByWhatsapp.slice(0, limit),
+      ratingDistribution,
+    };
+  }
+
   // ============ PLATFORM ANALYTICS ============
 
   async getPlatformStats() {

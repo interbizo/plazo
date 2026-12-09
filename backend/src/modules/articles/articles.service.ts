@@ -159,7 +159,79 @@ export class ArticlesService {
       take: 3,
     });
 
-    return { article, related };
+    const relatedProducts = await this.getRelatedListings("product", article.tags);
+    const relatedServices = await this.getRelatedListings("service", article.tags);
+
+    return { article, related, relatedProducts, relatedServices };
+  }
+
+  /**
+   * Mengambil produk/jasa terkait untuk internal link SEO di bawah artikel.
+   * Diprioritaskan berdasarkan kecocokan tag artikel, lalu dilengkapi listing
+   * terpopuler agar blok internal link tetap terisi.
+   */
+  private async getRelatedListings(
+    type: "product" | "service",
+    tags: string[] | null | undefined,
+    take = 4,
+  ) {
+    const cleanTags = (tags || []).map((t) => t?.trim()).filter(Boolean) as string[];
+
+    const baseWhere: any = {
+      isPublished: true,
+      publishToMarketplace: true,
+      deletedAt: null,
+      tenant: { isActive: true },
+    };
+
+    const run = (where: any): Promise<any[]> => {
+      if (type === "product") {
+        return this.prisma.product.findMany({
+          where,
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            thumbnail: true,
+            price: true,
+            viewCount: true,
+            category: { select: { id: true, name: true, slug: true } },
+            tenant: { select: { subdomain: true } },
+          },
+          orderBy: [{ viewCount: "desc" }, { createdAt: "desc" }],
+          take,
+        });
+      }
+      return this.prisma.service.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          thumbnail: true,
+          basePrice: true,
+          viewCount: true,
+          category: { select: { id: true, name: true, slug: true } },
+          tenant: { select: { subdomain: true } },
+        },
+        orderBy: [{ viewCount: "desc" }, { createdAt: "desc" }],
+        take,
+      });
+    };
+
+    const matched = cleanTags.length
+      ? await run({ ...baseWhere, tags: { hasSome: cleanTags } })
+      : [];
+
+    if (matched.length >= take) return matched;
+
+    const excludeIds = matched.map((i: { id: string }) => i.id);
+    const fallback = await run({
+      ...baseWhere,
+      ...(excludeIds.length ? { id: { notIn: excludeIds } } : {}),
+    });
+
+    return [...matched, ...fallback].slice(0, take);
   }
 
   async trackArticleView(id: string, ip: string, userId?: string) {

@@ -5,6 +5,7 @@ import {
   Min,
   IsNotEmpty,
   MaxLength,
+  Matches,
   ValidateNested,
 } from "class-validator";
 import { Type } from "class-transformer";
@@ -54,7 +55,7 @@ export class ShippingInfoDto {
   district: string;
 
   @IsString()
-  @IsNotEmpty()
+  @Matches(/^\d{5}$/, { message: "Kode pos harus 5 digit angka" })
   postalCode: string;
 
   @IsOptional()

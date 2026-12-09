@@ -31,10 +31,13 @@ export class EstimateProductShippingDto {
   @IsString()
   productId: string;
 
+  // Opsional: tanpa layanan ongkir eksternal (RajaOngkir), estimasi memakai
+  // fallback kurir toko sehingga destinationId tidak lagi wajib.
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  destinationId: number;
+  destinationId?: number;
 
   @IsOptional()
   @Type(() => Number)
@@ -42,5 +45,4 @@ export class EstimateProductShippingDto {
   @Min(1)
   @Max(999)
   quantity?: number;
-
 }

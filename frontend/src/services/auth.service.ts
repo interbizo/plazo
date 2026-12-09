@@ -44,8 +44,8 @@ export const authApi = {
     province: string;
     city: string;
     postalCode: string;
-    shippingOriginId: string;
-    shippingOriginLabel: string;
+    shippingOriginId?: string;
+    shippingOriginLabel?: string;
     referralCode?: string;
   }) =>
     api.post("/api/auth/tenant/create", data),

@@ -7,6 +7,8 @@ import Link from "next/link";
 import { marketplaceApi } from "@/services/marketplace.service";
 import { chatApi } from "@/services/chat.service";
 import { shippingApi } from "@/services/shipping.service";
+import { trackWhatsappClick } from "@/services/analytics.service";
+import { platformSettingsService } from "@/services/platform-settings.service";
 import { getSubdomainLink, getSubdomainUrl } from "@/lib/domain";
 import { createWhatsAppCheckoutUrl, type WhatsAppCheckoutShippingEstimate } from "@/lib/whatsapp-checkout";
 import { useCurrentPageUrl } from "@/hooks/use-current-page-url";
@@ -132,11 +134,20 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
     useState<WhatsAppCheckoutShippingEstimate | null>(null);
   const [isShippingLoading, setIsShippingLoading] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [autoTextTemplate, setAutoTextTemplate] = useState<string | null>(null);
 
   // Track view (fire-and-forget, non-blocking). Runs once per product on mount.
   useEffect(() => {
     marketplaceApi.trackProductView(product.id).catch(() => {});
   }, [product.id]);
+
+  // Ambil template "auto text" WhatsApp yang diatur admin (opsional).
+  useEffect(() => {
+    platformSettingsService
+      .getWhatsappAutoText()
+      .then(setAutoTextTemplate)
+      .catch(() => {});
+  }, []);
 
   const handleContactSeller = async () => {
     if (!product?.tenant?.owner?.id || !product?.tenant?.id) {
@@ -198,7 +209,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const buyerShippingDestinationLabel =
     user?.shippingDestinationLabel || [user?.city, user?.province, user?.postalCode].filter(Boolean).join(", ");
   const needsShippingEstimate = !product.isDigital && product.productType !== "DIGITAL";
-  const hasBuyerShippingDestination = Boolean(user?.shippingDestinationId);
+  const hasBuyerAddress = Boolean(buyerAddress || user?.shippingDestinationId);
   const whatsappDisabledLabel = !isAuthenticated
     ? "Login untuk checkout"
     : isShippingLoading
@@ -212,18 +223,18 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
       return;
     }
 
-    if (needsShippingEstimate && !hasBuyerShippingDestination) {
+    if (needsShippingEstimate && !hasBuyerAddress) {
       setIsProfileModalOpen(true);
       return;
     }
 
     let estimate = shippingEstimate;
     if (needsShippingEstimate) {
-      const destinationId = Number(user?.shippingDestinationId);
-      if (!Number.isFinite(destinationId) || destinationId <= 0) {
-        setIsProfileModalOpen(true);
-        return;
-      }
+      const numericDestinationId = Number(user?.shippingDestinationId);
+      const destinationId =
+        Number.isFinite(numericDestinationId) && numericDestinationId > 0
+          ? numericDestinationId
+          : undefined;
 
       setIsShippingLoading(true);
       try {
@@ -250,6 +261,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
       }
     }
 
+    trackWhatsappClick("product", product.id);
     window.open(
       createWhatsAppCheckoutUrl({
         phoneNumber: tenant.contactWhatsapp,
@@ -263,6 +275,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         optionValue: selectedVariantLabel || undefined,
         itemUrl: currentPageUrl,
         shippingEstimate: estimate,
+        autoTextTemplate,
       }),
       "_blank",
       "noreferrer",

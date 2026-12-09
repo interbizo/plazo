@@ -14,6 +14,32 @@ export class PublicMarketplaceService {
     private meilisearch: MeilisearchService,
   ) {}
 
+  // ============ WHATSAPP CLICK TRACKING ============
+
+  /**
+   * Mencatat klik tombol WhatsApp pada sebuah listing.
+   * Dikonsumsi oleh dashboard performa toko (seller & admin).
+   */
+  async trackWhatsappClick(type: "product" | "service", itemId: string) {
+    try {
+      if (type === "product") {
+        await this.prisma.product.update({
+          where: { id: itemId },
+          data: { whatsappClickCount: { increment: 1 } },
+        });
+      } else {
+        await this.prisma.service.update({
+          where: { id: itemId },
+          data: { whatsappClickCount: { increment: 1 } },
+        });
+      }
+      return { success: true };
+    } catch {
+      // Abaikan listing yang sudah dihapus / tidak ditemukan.
+      return { success: false };
+    }
+  }
+
   private async attachServiceStats<
     T extends { id: string }
   >(services: T[]) {

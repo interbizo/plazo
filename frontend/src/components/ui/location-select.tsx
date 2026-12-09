@@ -2,23 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
-
-interface Province {
-  id: string;
-  name: string;
-}
-
-interface City {
-  id: string;
-  name: string;
-  provinceId: string;
-}
-
-interface District {
-  id: string;
-  name: string;
-  cityId: string;
-}
+import { regionApi, type RegionItem } from "@/services/region.service";
 
 function normalizeLocationName(value?: string) {
   return (value || "")
@@ -28,295 +12,336 @@ function normalizeLocationName(value?: string) {
     .trim();
 }
 
+/**
+ * Cocokkan nilai terpilih (bisa berupa kode wilayah atau nama) dengan daftar
+ * wilayah dari Wilayah.id. Mendukung nilai lama yang tersimpan sebagai nama.
+ */
+function findRegion(list: RegionItem[], value?: string) {
+  if (!value) return undefined;
+  return list.find(
+    (item) =>
+      item.code === value ||
+      normalizeLocationName(item.name) === normalizeLocationName(value),
+  );
+}
+
 interface LocationSelectProps {
   provinceValue?: string;
   cityValue?: string;
   districtValue?: string;
+  villageValue?: string;
   onProvinceChange?: (provinceId: string, provinceName: string) => void;
   onCityChange?: (cityId: string, cityName: string) => void;
   onDistrictChange?: (districtId: string, districtName: string) => void;
+  onVillageChange?: (villageId: string, villageName: string) => void;
   provinceError?: string;
   cityError?: string;
   districtError?: string;
+  villageError?: string;
   required?: boolean;
   showDistrict?: boolean;
+  showVillage?: boolean;
+  disabled?: boolean;
 }
 
 export function LocationSelect({
   provinceValue = "",
   cityValue = "",
   districtValue = "",
+  villageValue = "",
   onProvinceChange,
   onCityChange,
   onDistrictChange,
+  onVillageChange,
   provinceError,
   cityError,
   districtError,
+  villageError,
   required = false,
   showDistrict = false,
+  showVillage = false,
+  disabled = false,
 }: LocationSelectProps) {
-  const [provinces, setProvinces] = useState<Province[]>([]);
-  const [cities, setCities] = useState<City[]>([]);
-  const [districts, setDistricts] = useState<District[]>([]);
-  const [loadingProvinces, setLoadingProvinces] = useState(false);
-  const [loadingCities, setLoadingCities] = useState(false);
-  const [loadingDistricts, setLoadingDistricts] = useState(false);
+  const [provinces, setProvinces] = useState<RegionItem[]>([]);
+  const [regencies, setRegencies] = useState<RegionItem[]>([]);
+  const [districts, setDistricts] = useState<RegionItem[]>([]);
+  const [villages, setVillages] = useState<RegionItem[]>([]);
+  const [loading, setLoading] = useState({
+    provinces: false,
+    regencies: false,
+    districts: false,
+    villages: false,
+  });
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+  const selectedProvince = findRegion(provinces, provinceValue);
+  const selectedRegency = findRegion(regencies, cityValue);
+  const selectedDistrict = findRegion(districts, districtValue);
+  const selectedVillage = findRegion(villages, villageValue);
 
-  const selectedProvinceObj = provinces.find(
-    (p) =>
-      p.id === provinceValue ||
-      normalizeLocationName(p.name) === normalizeLocationName(provinceValue),
-  );
-  const matchedProvinceId = selectedProvinceObj ? selectedProvinceObj.id : provinceValue;
+  const matchedProvinceId = selectedProvince?.code || "";
+  const matchedRegencyId = selectedRegency?.code || "";
+  const matchedDistrictId = selectedDistrict?.code || "";
+  const matchedVillageId = selectedVillage?.code || "";
 
-  const selectedCityObj = cities.find(
-    (c) =>
-      c.id === cityValue ||
-      normalizeLocationName(c.name) === normalizeLocationName(cityValue),
-  );
-  const matchedCityId = selectedCityObj?.id || "";
-
-  const selectedDistrictObj = districts.find(
-    (d) =>
-      d.id === districtValue ||
-      normalizeLocationName(d.name) === normalizeLocationName(districtValue),
-  );
-  const matchedDistrictId = selectedDistrictObj ? selectedDistrictObj.id : districtValue;
-
-  // Fetch provinces on mount
+  // Provinsi
   useEffect(() => {
-    const fetchProvinces = async () => {
-      setLoadingProvinces(true);
-      try {
-        const response = await fetch(`${apiUrl}/api/location/provinces`);
-        if (response.ok) {
-          const data = await response.json();
-          setProvinces(data.data || []);
-        }
-      } catch (error) {
+    let cancelled = false;
+    setLoading((s) => ({ ...s, provinces: true }));
+    regionApi
+      .getProvinces()
+      .then(({ data }) => {
+        if (!cancelled) setProvinces(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
         console.error("[LocationSelect] Failed to fetch provinces:", error);
-      } finally {
-        setLoadingProvinces(false);
-      }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading((s) => ({ ...s, provinces: false }));
+      });
+    return () => {
+      cancelled = true;
     };
+  }, []);
 
-    fetchProvinces();
-  }, [apiUrl]);
-
-  // Fetch cities when province changes
+  // Kota/Kabupaten
   useEffect(() => {
     if (!matchedProvinceId) {
-      setCities([]);
+      setRegencies([]);
       setDistricts([]);
+      setVillages([]);
       return;
     }
-
-    const fetchCities = async () => {
-      setLoadingCities(true);
-      try {
-        const response = await fetch(
-          `${apiUrl}/api/location/cities?provinceId=${encodeURIComponent(matchedProvinceId)}`
-        );
-        if (response.ok) {
-          const data = await response.json();
-          setCities(data.data || []);
-        }
-      } catch (error) {
+    let cancelled = false;
+    setLoading((s) => ({ ...s, regencies: true }));
+    regionApi
+      .getRegencies(matchedProvinceId)
+      .then(({ data }) => {
+        if (!cancelled) setRegencies(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
         console.error("[LocationSelect] Failed to fetch cities:", error);
-      } finally {
-        setLoadingCities(false);
-      }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading((s) => ({ ...s, regencies: false }));
+      });
+    return () => {
+      cancelled = true;
     };
+  }, [matchedProvinceId]);
 
-    fetchCities();
-  }, [matchedProvinceId, apiUrl]);
-
-  // Fetch districts when city changes
+  // Kecamatan
   useEffect(() => {
-    if (!matchedCityId || !showDistrict) {
+    if (!matchedRegencyId) {
       setDistricts([]);
+      setVillages([]);
       return;
     }
-
-    const fetchDistricts = async () => {
-      setLoadingDistricts(true);
-      try {
-        const response = await fetch(
-          `${apiUrl}/api/location/districts?cityId=${encodeURIComponent(matchedCityId)}`
-        );
-        if (response.ok) {
-          const data = await response.json();
-          setDistricts(data.data || []);
-        }
-      } catch (error) {
+    let cancelled = false;
+    setLoading((s) => ({ ...s, districts: true }));
+    regionApi
+      .getDistricts(matchedRegencyId)
+      .then(({ data }) => {
+        if (!cancelled) setDistricts(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
         console.error("[LocationSelect] Failed to fetch districts:", error);
-      } finally {
-        setLoadingDistricts(false);
-      }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading((s) => ({ ...s, districts: false }));
+      });
+    return () => {
+      cancelled = true;
     };
+  }, [matchedRegencyId]);
 
-    fetchDistricts();
-  }, [matchedCityId, showDistrict, apiUrl]);
-
-  const handleProvinceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const selectedId = e.target.value;
-    const selectedProvince = provinces.find((p) => p.id === selectedId);
-    if (onProvinceChange) {
-      onProvinceChange(selectedId, selectedProvince?.name || "");
+  // Kelurahan/Desa
+  useEffect(() => {
+    if (!showVillage || !matchedDistrictId) {
+      setVillages([]);
+      return;
     }
-    // Reset city and district when province changes
-    if (onCityChange) onCityChange("", "");
-    if (onDistrictChange) onDistrictChange("", "");
-  };
+    let cancelled = false;
+    setLoading((s) => ({ ...s, villages: true }));
+    regionApi
+      .getVillages(matchedDistrictId)
+      .then(({ data }) => {
+        if (!cancelled) setVillages(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
+        console.error("[LocationSelect] Failed to fetch villages:", error);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading((s) => ({ ...s, villages: false }));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [matchedDistrictId, showVillage]);
 
-  const handleCityChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const selectedId = e.target.value;
-    const selectedCity = cities.find((c) => c.id === selectedId);
-    if (onCityChange) {
-      onCityChange(selectedId, selectedCity?.name || "");
-    }
-    // Reset district when city changes
-    if (onDistrictChange) onDistrictChange("", "");
-  };
+  const selectClass = (hasError?: boolean, isDisabled?: boolean) =>
+    [
+      "w-full appearance-none rounded-lg border px-3 py-2 pr-10 text-sm text-gray-900 focus:outline-none focus:ring-1",
+      hasError
+        ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+        : "border-gray-300 focus:border-blue-500 focus:ring-blue-500",
+      isDisabled ? "cursor-not-allowed bg-gray-50" : "bg-white",
+    ].join(" ");
 
-  const handleDistrictChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const selectedId = e.target.value;
-    const selectedDistrict = districts.find((d) => d.id === selectedId);
-    if (onDistrictChange) {
-      onDistrictChange(selectedId, selectedDistrict?.name || "");
-    }
-  };
+  const mark = required ? <span className="text-red-500">*</span> : null;
 
   return (
-    <div className="space-y-4">
-      {/* Province Select */}
-      <div>
-        <label
-          htmlFor="province"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
-          Provinsi {required && <span className="text-red-500">*</span>}
-        </label>
-        <div className="relative">
-          <select
-            id="province"
-            value={matchedProvinceId}
-            onChange={handleProvinceChange}
-            disabled={loadingProvinces}
-            className={`w-full rounded-lg border px-3 py-2 pr-10 text-sm text-gray-900 appearance-none focus:outline-none focus:ring-1 ${
-              provinceError
-                ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-            } ${loadingProvinces ? "bg-gray-50 cursor-not-allowed" : "bg-white"}`}
-            required={required}
-          >
-            <option value="">
-              {loadingProvinces ? "Memuat provinsi..." : "Pilih Provinsi"}
-            </option>
-            {provinces.map((province) => (
-              <option key={province.id} value={province.id}>
-                {province.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-        </div>
-        {provinceError && (
-          <p className="mt-1 text-sm text-red-600">{provinceError}</p>
-        )}
-      </div>
-
-      {/* City Select */}
-      <div>
-        <label
-          htmlFor="city"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
-          Kota/Kabupaten {required && <span className="text-red-500">*</span>}
-        </label>
-        <div className="relative">
-          <select
-            id="city"
-            value={matchedCityId}
-            onChange={handleCityChange}
-            disabled={!matchedProvinceId || loadingCities}
-            className={`w-full rounded-lg border px-3 py-2 pr-10 text-sm text-gray-900 appearance-none focus:outline-none focus:ring-1 ${
-              cityError
-                ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-            } ${
-              !matchedProvinceId || loadingCities
-                ? "bg-gray-50 cursor-not-allowed"
-                : "bg-white"
-            }`}
-            required={required}
-          >
-            <option value="">
-              {!matchedProvinceId
-                ? "Pilih provinsi terlebih dahulu"
-                : loadingCities
-                  ? "Memuat kota..."
-                  : "Pilih Kota/Kabupaten"}
-            </option>
-            {cities.map((city) => (
-              <option key={city.id} value={city.id}>
-                {city.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-        </div>
-        {cityError && <p className="mt-1 text-sm text-red-600">{cityError}</p>}
-      </div>
-
-      {/* District Select (Optional) */}
-      {showDistrict && (
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {/* Provinsi */}
         <div>
-          <label
-            htmlFor="district"
-            className="block text-sm font-medium text-gray-700 mb-1"
-          >
-            Kecamatan {required && <span className="text-red-500">*</span>}
+          <label className="mb-1 block text-sm font-medium text-gray-700">
+            Provinsi {mark}
           </label>
           <div className="relative">
             <select
-              id="district"
-              value={matchedDistrictId}
-              onChange={handleDistrictChange}
-              disabled={!matchedCityId || loadingDistricts}
-              className={`w-full rounded-lg border px-3 py-2 pr-10 text-sm text-gray-900 appearance-none focus:outline-none focus:ring-1 ${
-                districtError
-                  ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                  : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-              } ${
-                !matchedCityId || loadingDistricts
-                  ? "bg-gray-50 cursor-not-allowed"
-                  : "bg-white"
-              }`}
-              required={required}
+              value={matchedProvinceId}
+              onChange={(event) => {
+                const item = provinces.find((p) => p.code === event.target.value);
+                if (item) onProvinceChange?.(item.code, item.name);
+              }}
+              disabled={disabled || loading.provinces}
+              className={selectClass(
+                !!provinceError,
+                disabled || loading.provinces,
+              )}
             >
               <option value="">
-                {!matchedCityId
-                  ? "Pilih kota terlebih dahulu"
-                  : loadingDistricts
-                    ? "Memuat kecamatan..."
-                    : "Pilih Kecamatan"}
+                {loading.provinces ? "Memuat provinsi..." : "Pilih Provinsi"}
               </option>
-              {districts.map((district) => (
-                <option key={district.id} value={district.id}>
-                  {district.name}
+              {provinces.map((province) => (
+                <option key={province.code} value={province.code}>
+                  {province.name}
                 </option>
               ))}
             </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           </div>
-          {districtError && (
-            <p className="mt-1 text-sm text-red-600">{districtError}</p>
+          {provinceError && (
+            <p className="mt-1 text-xs text-red-600">{provinceError}</p>
           )}
         </div>
-      )}
+
+        {/* Kota/Kabupaten */}
+        <div>
+          <label className="mb-1 block text-sm font-medium text-gray-700">
+            Kota/Kabupaten {mark}
+          </label>
+          <div className="relative">
+            <select
+              value={matchedRegencyId}
+              onChange={(event) => {
+                const item = regencies.find((c) => c.code === event.target.value);
+                if (item) onCityChange?.(item.code, item.name);
+              }}
+              disabled={!matchedProvinceId || disabled || loading.regencies}
+              className={selectClass(
+                !!cityError,
+                !matchedProvinceId || disabled || loading.regencies,
+              )}
+            >
+              <option value="">
+                {!matchedProvinceId
+                  ? "Pilih provinsi dulu"
+                  : loading.regencies
+                    ? "Memuat..."
+                    : "Pilih Kota/Kabupaten"}
+              </option>
+              {regencies.map((regency) => (
+                <option key={regency.code} value={regency.code}>
+                  {regency.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          </div>
+          {cityError && <p className="mt-1 text-xs text-red-600">{cityError}</p>}
+        </div>
+
+        {/* Kecamatan */}
+        {showDistrict && (
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Kecamatan {mark}
+            </label>
+            <div className="relative">
+              <select
+                value={matchedDistrictId}
+                onChange={(event) => {
+                  const item = districts.find((d) => d.code === event.target.value);
+                  if (item) onDistrictChange?.(item.code, item.name);
+                }}
+                disabled={!matchedRegencyId || disabled || loading.districts}
+                className={selectClass(
+                  !!districtError,
+                  !matchedRegencyId || disabled || loading.districts,
+                )}
+              >
+                <option value="">
+                  {!matchedRegencyId
+                    ? "Pilih kota dulu"
+                    : loading.districts
+                      ? "Memuat..."
+                      : "Pilih Kecamatan"}
+                </option>
+                {districts.map((district) => (
+                  <option key={district.code} value={district.code}>
+                    {district.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            </div>
+            {districtError && (
+              <p className="mt-1 text-xs text-red-600">{districtError}</p>
+            )}
+          </div>
+        )}
+
+        {/* Kelurahan/Desa */}
+        {showVillage && (
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Kelurahan/Desa {mark}
+            </label>
+            <div className="relative">
+              <select
+                value={matchedVillageId}
+                onChange={(event) => {
+                  const item = villages.find((v) => v.code === event.target.value);
+                  if (item) onVillageChange?.(item.code, item.name);
+                }}
+                disabled={!matchedDistrictId || disabled || loading.villages}
+                className={selectClass(
+                  !!villageError,
+                  !matchedDistrictId || disabled || loading.villages,
+                )}
+              >
+                <option value="">
+                  {!matchedDistrictId
+                    ? "Pilih kecamatan dulu"
+                    : loading.villages
+                      ? "Memuat..."
+                      : "Pilih Kelurahan/Desa"}
+                </option>
+                {villages.map((village) => (
+                  <option key={village.code} value={village.code}>
+                    {village.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            </div>
+            {villageError && (
+              <p className="mt-1 text-xs text-red-600">{villageError}</p>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

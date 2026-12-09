@@ -388,6 +388,11 @@ export class AdminController {
 
   // ============ USER & SUBSCRIPTION STATS (tetap aktif) ============
 
+  @Get("analytics/marketplace")
+  getMarketplaceAnalytics(@Query("limit") limit?: number) {
+    return this.adminService.getMarketplaceAnalytics(Number(limit) || 10);
+  }
+
   @Get("stats/roles")
   @Roles(UserRole.ADMIN)
   getRoleStats() {
