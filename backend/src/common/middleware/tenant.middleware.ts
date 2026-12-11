@@ -39,7 +39,7 @@ export class TenantMiddleware implements NestMiddleware {
     // Categories are global
     /^\/api\/categories/,
     // Region data is global (provinces, cities, districts)
-    /^\/api\/regions\//,
+    /^\/api\/regions?\//,
     // Location data is global (provinces, cities from Indonesia API)
     /^\/api\/location\//,
     // Shipping destinations and estimates resolve their own product tenant
