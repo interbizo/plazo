@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MapPin, Search, X } from "lucide-react";
-import { locationApi, type CitySearchItem } from "@/services/region.service";
+import { regionApi, type CitySearchItem } from "@/services/region.service";
 
 interface CitySearchInputProps {
   placeholder?: string;
@@ -59,8 +59,8 @@ export function CitySearchInput({
     setLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const { data } = await locationApi.searchCities(q);
-        setResults(Array.isArray(data?.data) ? data.data : []);
+        const results = await regionApi.searchCities(q);
+        setResults(Array.isArray(results) ? results : []);
         setOpen(true);
       } catch {
         setResults([]);

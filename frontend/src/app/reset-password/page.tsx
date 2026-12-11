@@ -87,7 +87,7 @@ function ResetPasswordForm() {
 
     try {
       await authApi.forgotPasswordOtp(phone);
-      toast.success("Kode OTP telah dikirim ulang ke WhatsApp Anda");
+      toast.success("Kode OTP telah dikirim ulang ke WhatsApp dan email Anda");
       setCooldown(60);
     } catch (err) {
       toast.error(getErrorMessage(err));

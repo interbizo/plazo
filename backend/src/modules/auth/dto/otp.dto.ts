@@ -38,9 +38,9 @@ export class ResendOTPDto {
 }
 
 export class ForgotPasswordDto {
-  @IsPhoneNumber('ID', { message: 'Nomor WhatsApp tidak valid' })
-  @IsNotEmpty({ message: 'Nomor WhatsApp wajib diisi' })
-  phone: string;
+  @IsString({ message: 'Email atau nomor WhatsApp tidak valid' })
+  @IsNotEmpty({ message: 'Email atau nomor WhatsApp wajib diisi' })
+  identifier: string;
 }
 
 export class ResetPasswordDto {

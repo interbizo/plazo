@@ -172,10 +172,11 @@ function VerifyOtpContent() {
             <Phone className="w-8 h-8 text-blue-600" />
           </div>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            Verifikasi WhatsApp
+            Verifikasi Kode OTP
           </h1>
           <p className="text-gray-600">
-            Masukkan kode OTP yang dikirim ke
+            Masukkan kode OTP yang dikirim ke WhatsApp dan email
+            {type === 'FORGOT_PASSWORD' ? '' : ' Anda'}
           </p>
           <p className="font-semibold text-gray-900 mt-1">{phone}</p>
           <p className="text-sm text-gray-500 mt-2">

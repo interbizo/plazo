@@ -141,6 +141,31 @@ export class EmailService {
     });
   }
 
+  /**
+   * Send a one-time verification code (OTP) to the user's email.
+   * Digunakan bersama pengiriman OTP ke WhatsApp agar user menerima kode yang sama.
+   */
+  async sendOtpCodeEmail(email: string, code: string, firstName?: string) {
+    const safeName = escapeHtml(firstName?.trim() || "Pengguna");
+    const safeCode = escapeHtml(code);
+
+    return this.sendEmail({
+      to: email,
+      subject: `${code} adalah kode verifikasi Anda - Plazo`,
+      html: this.wrapTemplate(`
+        <h2 style="color: #333;">Kode Verifikasi Anda</h2>
+        <p>Halo <strong>${safeName}</strong>,</p>
+        <p>Gunakan kode berikut untuk melanjutkan proses reset password akun Plazo Anda:</p>
+        <div style="text-align: center; margin: 24px 0;">
+          <span style="display: inline-block; font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #4F46E5; background: #F3F4F6; padding: 12px 24px; border-radius: 8px;">${safeCode}</span>
+        </div>
+        <p style="color: #666; font-size: 12px;">Kode ini berlaku selama 1 menit. Jangan bagikan kode ini kepada siapa pun.</p>
+        <p style="color: #666; font-size: 12px;">Jika Anda tidak meminta reset password, abaikan email ini.</p>
+      `),
+      text: `Halo ${safeName}, kode verifikasi Plazo Anda adalah ${code}. Kode berlaku selama 1 menit. Jangan bagikan kode ini kepada siapa pun.`,
+    });
+  }
+
   async sendPaymentReminderEmail(
     email: string,
     orderTitle: string,

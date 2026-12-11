@@ -150,7 +150,9 @@ export class AuthOTPService {
       }
     }
 
-    // For forgot password, check if user exists
+    // For forgot password, check if user exists dan kirim ulang ke WA + email
+    let otpEmail: string | undefined;
+    let otpFirstName: string | undefined;
     if (type === OTPType.FORGOT_PASSWORD) {
       const user = await this.prisma.user.findFirst({
         where: {
@@ -164,10 +166,19 @@ export class AuthOTPService {
       if (!user) {
         throw new BadRequestException('Nomor WhatsApp tidak terdaftar');
       }
+
+      otpEmail = user.email;
+      otpFirstName = user.firstName ?? undefined;
     }
 
     // Send OTP
-    const result = await this.otpService.generateAndSend(phone, type);
+    const result = await this.otpService.generateAndSend(
+      phone,
+      type,
+      undefined,
+      otpEmail,
+      otpFirstName,
+    );
 
     if (!result.success) {
       throw new BadRequestException(result.message);
@@ -180,49 +191,60 @@ export class AuthOTPService {
   }
 
   /**
-   * Forgot Password - Send OTP
+   * Forgot Password - kirim SATU kode OTP ke WhatsApp dan Email
    */
   async forgotPassword(dto: ForgotPasswordDto) {
-    const { phone } = dto;
+    const identifier = dto.identifier.trim();
 
-    this.logger.log(`[FORGOT PASSWORD] Request OTP - Phone: "${phone}"`);
+    this.logger.log(`[FORGOT PASSWORD] Request OTP - Identifier: "${identifier}"`);
 
-    // Check if user exists
+    // Cari user berdasarkan email ATAU nomor WhatsApp/telepon
     const user = await this.prisma.user.findFirst({
       where: {
         OR: [
-          { phone },
-          { whatsappNumber: phone },
+          { phone: identifier },
+          { whatsappNumber: identifier },
+          { email: identifier },
         ],
       },
     });
 
     if (!user) {
-      this.logger.warn(`[FORGOT PASSWORD] User not found for phone: "${phone}"`);
+      this.logger.warn(`[FORGOT PASSWORD] User not found for identifier: "${identifier}"`);
       // Don't reveal if user exists or not (security)
       return {
-        message: 'Jika nomor WhatsApp terdaftar, kode OTP akan dikirim.',
+        message: 'Jika akun terdaftar, kode OTP akan dikirim ke WhatsApp dan email Anda.',
       };
     }
 
     this.logger.log(`[FORGOT PASSWORD] User found - ID: ${user.id}, Email: ${user.email}`);
 
-    // Send OTP
+    // OTP disimpan dengan kunci nomor telepon, jadi nomor harus tersedia.
+    const targetPhone = user.phone || user.whatsappNumber;
+    if (!targetPhone) {
+      throw new BadRequestException(
+        'Akun Anda belum memiliki nomor WhatsApp. Silakan gunakan reset password via email.',
+      );
+    }
+
     const result = await this.otpService.generateAndSend(
-      phone,
+      targetPhone,
       OTPType.FORGOT_PASSWORD,
       user.id,
+      user.email,
+      user.firstName ?? undefined,
     );
 
     if (!result.success) {
       throw new BadRequestException(result.message);
     }
 
-    this.logger.log(`[FORGOT PASSWORD] OTP sent successfully to ${phone}`);
+    this.logger.log(`[FORGOT PASSWORD] OTP sent to WhatsApp ${targetPhone} and email ${user.email}`);
 
     return {
-      message: 'Kode OTP telah dikirim ke WhatsApp Anda.',
+      message: 'Kode OTP telah dikirim ke WhatsApp dan email Anda.',
       cooldown: result.cooldown,
+      phone: targetPhone,
     };
   }
 

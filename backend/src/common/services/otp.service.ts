@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '@modules/database/prisma.service';
 import { FontteService } from '@common/services/fonnte.service';
+import { EmailService } from '@modules/email/email.service';
 import { OTPType } from '@prisma/client';
 import * as crypto from 'crypto';
 
@@ -14,6 +15,7 @@ export class OTPService {
   constructor(
     private prisma: PrismaService,
     private fonnte: FontteService,
+    private emailService: EmailService,
   ) {}
 
   /**
@@ -97,11 +99,17 @@ export class OTPService {
 
   /**
    * Generate and send OTP
+   *
+   * Kirim ke WhatsApp (prioritas) dan, bila `email` diberikan, kirim kode yang
+   * SAMA ke email user. Email bersifat best-effort: kegagalan email tidak
+   * menggagalkan alur OTP selama WhatsApp berhasil terkirim.
    */
   async generateAndSend(
     phone: string,
     type: OTPType,
     userId?: string,
+    email?: string,
+    firstName?: string,
   ): Promise<{ success: boolean; message: string; cooldown?: number }> {
     try {
       // Normalize phone number
@@ -160,13 +168,26 @@ export class OTPService {
         },
       });
 
-      this.logger.log(`[OTP CREATE] ✅ OTP created - ID: ${savedOTP.id}, Phone: ${normalizedPhone}, Code: "${code}", Type: ${type}, Expires: ${expiresAt.toISOString()}`);
+      // Jangan pernah mencatat kode OTP mentah ke log.
+      this.logger.log(`[OTP CREATE] ✅ OTP created - ID: ${savedOTP.id}, Phone: ${normalizedPhone}, Type: ${type}, Expires: ${expiresAt.toISOString()}`);
 
-      this.logger.log(`[OTP CREATE] ✅ OTP sent to ${phone} (normalized: ${normalizedPhone}) for ${type}`);
+      // Kirim kode yang sama ke email (best-effort) bila email tersedia.
+      if (email) {
+        try {
+          await this.emailService.sendOtpCodeEmail(email, code, firstName);
+        } catch (emailError) {
+          const emailErrorMessage = emailError instanceof Error ? emailError.message : 'Unknown error';
+          this.logger.warn(`Gagal mengirim OTP ke email ${email}: ${emailErrorMessage}`);
+        }
+      }
+
+      this.logger.log(`[OTP CREATE] ✅ OTP sent to ${normalizedPhone} for ${type}${email ? ' (WA + Email)' : ' (WA only)'}`);
 
       return {
         success: true,
-        message: 'Kode OTP telah dikirim ke WhatsApp Anda',
+        message: email
+          ? 'Kode OTP telah dikirim ke WhatsApp dan email Anda'
+          : 'Kode OTP telah dikirim ke WhatsApp Anda',
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -197,7 +218,7 @@ export class OTPService {
       const normalizedPhone = this.normalizePhone(phone);
       const codeStr = String(code).trim();
       
-      this.logger.log(`[OTP VERIFY] Original Phone: ${phone}, Normalized: ${normalizedPhone}, Code: "${codeStr}", Type: ${type}`);
+      this.logger.log(`[OTP VERIFY] Original Phone: ${phone}, Normalized: ${normalizedPhone}, Type: ${type}`);
       
       // Find valid OTP
       const otp = await this.prisma.oTP.findFirst({
@@ -216,7 +237,7 @@ export class OTPService {
       });
       
       if (otp) {
-        this.logger.log(`[OTP VERIFY] ✅ OTP FOUND - ID: ${otp.id}, Code: "${otp.code}", Expires: ${otp.expiresAt}`);
+        this.logger.log(`[OTP VERIFY] ✅ OTP FOUND - ID: ${otp.id}, Expires: ${otp.expiresAt}`);
       } else {
         this.logger.warn(`[OTP VERIFY] ❌ OTP NOT FOUND - Searching for recent OTP...`);
         
@@ -242,7 +263,7 @@ export class OTPService {
           this.logger.error(`  3. OTP was already cleaned up (expired)`);
         } else {
           allOTPs.forEach((o, i) => {
-            this.logger.warn(`  ${i + 1}. Code: "${o.code}", IsUsed: ${o.isUsed}, Expires: ${o.expiresAt}, Created: ${o.createdAt}`);
+            this.logger.warn(`  ${i + 1}. IsUsed: ${o.isUsed}, Expires: ${o.expiresAt}, Created: ${o.createdAt}`);
           });
         }
       }
@@ -282,7 +303,7 @@ export class OTPService {
         });
 
         if (recentOTP) {
-          this.logger.warn(`Invalid OTP attempt for phone ${normalizedPhone}. Current attempts: ${recentOTP.attempts}, Code provided: ${codeStr}, Expected: ${recentOTP.code}`);
+          this.logger.warn(`Invalid OTP attempt for phone ${normalizedPhone}. Current attempts: ${recentOTP.attempts}`);
           
           await this.prisma.oTP.update({
             where: { id: recentOTP.id },

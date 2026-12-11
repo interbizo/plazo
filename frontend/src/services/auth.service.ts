@@ -112,8 +112,12 @@ export const authApi = {
   resendOtp: (phone: string, type: 'REGISTRATION' | 'FORGOT_PASSWORD') =>
     api.post<{ message: string; cooldown?: number }>("/api/auth/resend-otp", { phone, type }),
 
-  forgotPasswordOtp: (phone: string) =>
-    api.post<ApiResponse<{ message: string }>>("/api/auth/forgot-password-otp", { phone }),
+  // Kirim SATU kode OTP ke WhatsApp dan email (identifier = email atau nomor WA)
+  forgotPasswordOtp: (identifier: string) =>
+    api.post<{ message: string; cooldown?: number; phone?: string }>(
+      "/api/auth/forgot-password-otp",
+      { identifier },
+    ),
 
   resetPasswordOtp: (phone: string, code: string, newPassword: string) =>
     api.post<ApiResponse<{ message: string }>>("/api/auth/reset-password-otp", { phone, code, newPassword }),

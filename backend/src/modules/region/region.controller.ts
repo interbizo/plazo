@@ -1,4 +1,4 @@
-import { Controller, Get, Param } from "@nestjs/common";
+import { Controller, Get, Param, Query } from "@nestjs/common";
 import { RegionService } from "./region.service";
 
 /**
@@ -11,6 +11,12 @@ import { RegionService } from "./region.service";
 @Controller("api/region")
 export class RegionController {
   constructor(private readonly regionService: RegionService) {}
+
+  /** GET /api/region/search?q=jakarta → kota/kabupaten lintas provinsi */
+  @Get("search")
+  searchCities(@Query("q") q: string) {
+    return this.regionService.searchCities(q || "");
+  }
 
   /** GET /api/region/provinces */
   @Get("provinces")

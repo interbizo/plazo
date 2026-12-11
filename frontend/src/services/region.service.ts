@@ -9,6 +9,12 @@ export interface RegionItem {
   name: string;
 }
 
+/** Hasil pencarian kota lintas provinsi dari Wilayah.id. */
+export interface RegionSearchItem extends RegionItem {
+  provinceCode: string;
+  provinceName: string;
+}
+
 export const regionApi = {
   getProvinces: () => api.get<RegionItem[]>("/api/region/provinces"),
 
@@ -26,6 +32,19 @@ export const regionApi = {
     api.get<RegionItem[]>(
       `/api/region/villages/${encodeURIComponent(districtCode)}`,
     ),
+
+  /** Pencarian kota/kabupaten lintas provinsi (Wilayah.id). */
+  searchCities: async (q: string): Promise<CitySearchItem[]> => {
+    const { data } = await api.get<RegionSearchItem[]>("/api/region/search", {
+      params: { q },
+    });
+    return (Array.isArray(data) ? data : []).map((item) => ({
+      id: item.code,
+      name: item.name,
+      provinceId: item.provinceCode,
+      province: item.provinceName ? { name: item.provinceName } : null,
+    }));
+  },
 };
 
 export interface CitySearchItem {
@@ -34,17 +53,6 @@ export interface CitySearchItem {
   provinceId: string;
   province?: { name: string } | null;
 }
-
-/**
- * Pencarian kota berdasarkan kata kunci (lintas provinsi).
- * Menggunakan endpoint /api/location/cities/search yang mengquery tabel City lokal.
- */
-export const locationApi = {
-  searchCities: (q: string) =>
-    api.get<{ data: CitySearchItem[] }>("/api/location/cities/search", {
-      params: { q },
-    }),
-};
 
 export const addressApi = {
   getMyAddresses: () => api.get("/api/addresses"),

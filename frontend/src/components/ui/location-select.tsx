@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { regionApi, type RegionItem } from "@/services/region.service";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 function normalizeLocationName(value?: string) {
   return (value || "")
@@ -178,14 +178,28 @@ export function LocationSelect({
     };
   }, [matchedDistrictId, showVillage]);
 
-  const selectClass = (hasError?: boolean, isDisabled?: boolean) =>
-    [
-      "w-full appearance-none rounded-lg border px-3 py-2 pr-10 text-sm text-gray-900 focus:outline-none focus:ring-1",
-      hasError
-        ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-        : "border-gray-300 focus:border-blue-500 focus:ring-blue-500",
-      isDisabled ? "cursor-not-allowed bg-gray-50" : "bg-white",
-    ].join(" ");
+  const toOptions = (items: RegionItem[]) =>
+    items.map((item) => ({ value: item.code, label: item.name }));
+
+  const handleProvince = (code: string) => {
+    const item = provinces.find((p) => p.code === code);
+    if (item) onProvinceChange?.(item.code, item.name);
+  };
+
+  const handleRegency = (code: string) => {
+    const item = regencies.find((c) => c.code === code);
+    if (item) onCityChange?.(item.code, item.name);
+  };
+
+  const handleDistrict = (code: string) => {
+    const item = districts.find((d) => d.code === code);
+    if (item) onDistrictChange?.(item.code, item.name);
+  };
+
+  const handleVillage = (code: string) => {
+    const item = villages.find((v) => v.code === code);
+    if (item) onVillageChange?.(item.code, item.name);
+  };
 
   const mark = required ? <span className="text-red-500">*</span> : null;
 
@@ -197,30 +211,16 @@ export function LocationSelect({
           <label className="mb-1 block text-sm font-medium text-gray-700">
             Provinsi {mark}
           </label>
-          <div className="relative">
-            <select
-              value={matchedProvinceId}
-              onChange={(event) => {
-                const item = provinces.find((p) => p.code === event.target.value);
-                if (item) onProvinceChange?.(item.code, item.name);
-              }}
-              disabled={disabled || loading.provinces}
-              className={selectClass(
-                !!provinceError,
-                disabled || loading.provinces,
-              )}
-            >
-              <option value="">
-                {loading.provinces ? "Memuat provinsi..." : "Pilih Provinsi"}
-              </option>
-              {provinces.map((province) => (
-                <option key={province.code} value={province.code}>
-                  {province.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          </div>
+          <SearchableSelect
+            value={matchedProvinceId}
+            onChange={handleProvince}
+            options={toOptions(provinces)}
+            placeholder="Pilih Provinsi"
+            searchPlaceholder="Cari provinsi..."
+            disabled={disabled || loading.provinces}
+            loading={loading.provinces}
+            hasError={!!provinceError}
+          />
           {provinceError && (
             <p className="mt-1 text-xs text-red-600">{provinceError}</p>
           )}
@@ -231,34 +231,16 @@ export function LocationSelect({
           <label className="mb-1 block text-sm font-medium text-gray-700">
             Kota/Kabupaten {mark}
           </label>
-          <div className="relative">
-            <select
-              value={matchedRegencyId}
-              onChange={(event) => {
-                const item = regencies.find((c) => c.code === event.target.value);
-                if (item) onCityChange?.(item.code, item.name);
-              }}
-              disabled={!matchedProvinceId || disabled || loading.regencies}
-              className={selectClass(
-                !!cityError,
-                !matchedProvinceId || disabled || loading.regencies,
-              )}
-            >
-              <option value="">
-                {!matchedProvinceId
-                  ? "Pilih provinsi dulu"
-                  : loading.regencies
-                    ? "Memuat..."
-                    : "Pilih Kota/Kabupaten"}
-              </option>
-              {regencies.map((regency) => (
-                <option key={regency.code} value={regency.code}>
-                  {regency.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          </div>
+          <SearchableSelect
+            value={matchedRegencyId}
+            onChange={handleRegency}
+            options={toOptions(regencies)}
+            placeholder={matchedProvinceId ? "Pilih Kota/Kabupaten" : "Pilih provinsi dulu"}
+            searchPlaceholder="Cari kota/kabupaten..."
+            disabled={!matchedProvinceId || disabled || loading.regencies}
+            loading={loading.regencies}
+            hasError={!!cityError}
+          />
           {cityError && <p className="mt-1 text-xs text-red-600">{cityError}</p>}
         </div>
 
@@ -268,34 +250,16 @@ export function LocationSelect({
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Kecamatan {mark}
             </label>
-            <div className="relative">
-              <select
-                value={matchedDistrictId}
-                onChange={(event) => {
-                  const item = districts.find((d) => d.code === event.target.value);
-                  if (item) onDistrictChange?.(item.code, item.name);
-                }}
-                disabled={!matchedRegencyId || disabled || loading.districts}
-                className={selectClass(
-                  !!districtError,
-                  !matchedRegencyId || disabled || loading.districts,
-                )}
-              >
-                <option value="">
-                  {!matchedRegencyId
-                    ? "Pilih kota dulu"
-                    : loading.districts
-                      ? "Memuat..."
-                      : "Pilih Kecamatan"}
-                </option>
-                {districts.map((district) => (
-                  <option key={district.code} value={district.code}>
-                    {district.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            </div>
+            <SearchableSelect
+              value={matchedDistrictId}
+              onChange={handleDistrict}
+              options={toOptions(districts)}
+              placeholder={matchedRegencyId ? "Pilih Kecamatan" : "Pilih kota dulu"}
+              searchPlaceholder="Cari kecamatan..."
+              disabled={!matchedRegencyId || disabled || loading.districts}
+              loading={loading.districts}
+              hasError={!!districtError}
+            />
             {districtError && (
               <p className="mt-1 text-xs text-red-600">{districtError}</p>
             )}
@@ -308,34 +272,18 @@ export function LocationSelect({
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Kelurahan/Desa {mark}
             </label>
-            <div className="relative">
-              <select
-                value={matchedVillageId}
-                onChange={(event) => {
-                  const item = villages.find((v) => v.code === event.target.value);
-                  if (item) onVillageChange?.(item.code, item.name);
-                }}
-                disabled={!matchedDistrictId || disabled || loading.villages}
-                className={selectClass(
-                  !!villageError,
-                  !matchedDistrictId || disabled || loading.villages,
-                )}
-              >
-                <option value="">
-                  {!matchedDistrictId
-                    ? "Pilih kecamatan dulu"
-                    : loading.villages
-                      ? "Memuat..."
-                      : "Pilih Kelurahan/Desa"}
-                </option>
-                {villages.map((village) => (
-                  <option key={village.code} value={village.code}>
-                    {village.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            </div>
+            <SearchableSelect
+              value={matchedVillageId}
+              onChange={handleVillage}
+              options={toOptions(villages)}
+              placeholder={
+                matchedDistrictId ? "Pilih Kelurahan/Desa" : "Pilih kecamatan dulu"
+              }
+              searchPlaceholder="Cari kelurahan..."
+              disabled={!matchedDistrictId || disabled || loading.villages}
+              loading={loading.villages}
+              hasError={!!villageError}
+            />
             {villageError && (
               <p className="mt-1 text-xs text-red-600">{villageError}</p>
             )}

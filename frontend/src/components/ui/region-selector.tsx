@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { regionApi, type RegionItem } from "@/services/region.service";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 /**
  * Nilai terpilih dari dropdown bertingkat wilayah (Wilayah.id).
@@ -198,12 +198,8 @@ export function RegionSelector({
     });
   };
 
-  const selectClass = (hasError?: boolean) =>
-    `w-full appearance-none rounded-lg border px-3 py-2 pr-10 text-sm text-gray-900 focus:outline-none focus:ring-1 ${
-      hasError
-        ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-        : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-    }`;
+  const toOptions = (items: RegionItem[]) =>
+    items.map((item) => ({ value: item.code, label: item.name }));
 
   const mark = required ? <span className="text-red-500">*</span> : null;
 
@@ -215,28 +211,16 @@ export function RegionSelector({
           <label className="mb-1 block text-sm font-medium text-gray-700">
             Provinsi {mark}
           </label>
-          <div className="relative">
-            <select
-              value={value.provinceId}
-              onChange={(e) => handleProvince(e.target.value)}
-              disabled={disabled || loading.provinces}
-              className={`${selectClass(!!errors?.province)} ${
-                disabled || loading.provinces
-                  ? "cursor-not-allowed bg-gray-50"
-                  : "bg-white"
-              }`}
-            >
-              <option value="">
-                {loading.provinces ? "Memuat provinsi..." : "Pilih Provinsi"}
-              </option>
-              {provinces.map((province) => (
-                <option key={province.code} value={province.code}>
-                  {province.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          </div>
+          <SearchableSelect
+            value={value.provinceId}
+            onChange={handleProvince}
+            options={toOptions(provinces)}
+            placeholder="Pilih Provinsi"
+            searchPlaceholder="Cari provinsi..."
+            disabled={disabled || loading.provinces}
+            loading={loading.provinces}
+            hasError={!!errors?.province}
+          />
           {errors?.province && (
             <p className="mt-1 text-xs text-red-600">{errors.province}</p>
           )}
@@ -247,32 +231,16 @@ export function RegionSelector({
           <label className="mb-1 block text-sm font-medium text-gray-700">
             Kota/Kabupaten {mark}
           </label>
-          <div className="relative">
-            <select
-              value={value.cityId}
-              onChange={(e) => handleRegency(e.target.value)}
-              disabled={!value.provinceId || disabled || loading.regencies}
-              className={`${selectClass(!!errors?.city)} ${
-                !value.provinceId || disabled || loading.regencies
-                  ? "cursor-not-allowed bg-gray-50"
-                  : "bg-white"
-              }`}
-            >
-              <option value="">
-                {!value.provinceId
-                  ? "Pilih provinsi dulu"
-                  : loading.regencies
-                    ? "Memuat..."
-                    : "Pilih Kota/Kabupaten"}
-              </option>
-              {regencies.map((regency) => (
-                <option key={regency.code} value={regency.code}>
-                  {regency.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          </div>
+          <SearchableSelect
+            value={value.cityId}
+            onChange={handleRegency}
+            options={toOptions(regencies)}
+            placeholder={value.provinceId ? "Pilih Kota/Kabupaten" : "Pilih provinsi dulu"}
+            searchPlaceholder="Cari kota/kabupaten..."
+            disabled={!value.provinceId || disabled || loading.regencies}
+            loading={loading.regencies}
+            hasError={!!errors?.city}
+          />
           {errors?.city && (
             <p className="mt-1 text-xs text-red-600">{errors.city}</p>
           )}
@@ -283,32 +251,16 @@ export function RegionSelector({
           <label className="mb-1 block text-sm font-medium text-gray-700">
             Kecamatan {mark}
           </label>
-          <div className="relative">
-            <select
-              value={value.districtId}
-              onChange={(e) => handleDistrict(e.target.value)}
-              disabled={!value.cityId || disabled || loading.districts}
-              className={`${selectClass(!!errors?.district)} ${
-                !value.cityId || disabled || loading.districts
-                  ? "cursor-not-allowed bg-gray-50"
-                  : "bg-white"
-              }`}
-            >
-              <option value="">
-                {!value.cityId
-                  ? "Pilih kota dulu"
-                  : loading.districts
-                    ? "Memuat..."
-                    : "Pilih Kecamatan"}
-              </option>
-              {districts.map((district) => (
-                <option key={district.code} value={district.code}>
-                  {district.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          </div>
+          <SearchableSelect
+            value={value.districtId}
+            onChange={handleDistrict}
+            options={toOptions(districts)}
+            placeholder={value.cityId ? "Pilih Kecamatan" : "Pilih kota dulu"}
+            searchPlaceholder="Cari kecamatan..."
+            disabled={!value.cityId || disabled || loading.districts}
+            loading={loading.districts}
+            hasError={!!errors?.district}
+          />
           {errors?.district && (
             <p className="mt-1 text-xs text-red-600">{errors.district}</p>
           )}
@@ -320,32 +272,18 @@ export function RegionSelector({
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Kelurahan/Desa {mark}
             </label>
-            <div className="relative">
-              <select
-                value={value.villageId}
-                onChange={(e) => handleVillage(e.target.value)}
-                disabled={!value.districtId || disabled || loading.villages}
-                className={`${selectClass(!!errors?.village)} ${
-                  !value.districtId || disabled || loading.villages
-                    ? "cursor-not-allowed bg-gray-50"
-                    : "bg-white"
-                }`}
-              >
-                <option value="">
-                  {!value.districtId
-                    ? "Pilih kecamatan dulu"
-                    : loading.villages
-                      ? "Memuat..."
-                      : "Pilih Kelurahan/Desa"}
-                </option>
-                {villages.map((village) => (
-                  <option key={village.code} value={village.code}>
-                    {village.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            </div>
+            <SearchableSelect
+              value={value.villageId}
+              onChange={handleVillage}
+              options={toOptions(villages)}
+              placeholder={
+                value.districtId ? "Pilih Kelurahan/Desa" : "Pilih kecamatan dulu"
+              }
+              searchPlaceholder="Cari kelurahan..."
+              disabled={!value.districtId || disabled || loading.villages}
+              loading={loading.villages}
+              hasError={!!errors?.village}
+            />
             {errors?.village && (
               <p className="mt-1 text-xs text-red-600">{errors.village}</p>
             )}
