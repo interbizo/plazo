@@ -29,6 +29,10 @@ import {
   WHATSAPP_AUTO_TEXT_KEY,
   buildAutoTextMessage,
 } from "@/lib/whatsapp-checkout";
+import {
+  PRODUCT_META_KEYWORDS_BASE_KEY,
+  buildProductMetaKeywordSuggestions,
+} from "@/lib/product-meta-keywords";
 import { uploadApi } from "@/services/upload.service";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -85,6 +89,7 @@ export default function PlatformSettingsPage() {
 
   const [autoTextForm, setAutoTextForm] = useState({
     template: DEFAULT_WHATSAPP_AUTO_TEXT,
+    metaKeywordsBase: "",
   });
 
   const loadSettings = useCallback(async () => {
@@ -105,6 +110,7 @@ export default function PlatformSettingsPage() {
       });
       setAutoTextForm({
         template: getVal(WHATSAPP_AUTO_TEXT_KEY) || DEFAULT_WHATSAPP_AUTO_TEXT,
+        metaKeywordsBase: getVal(PRODUCT_META_KEYWORDS_BASE_KEY),
       });
     } catch (error) {
       toast.error(`Gagal memuat platform settings: ${getErrorMessage(error)}`);
@@ -241,15 +247,22 @@ export default function PlatformSettingsPage() {
   const handleSaveAutoText = async () => {
     setUpdatingKey("whatsapp.autotext");
     try {
-      await platformSettingsService.update(
-        WHATSAPP_AUTO_TEXT_KEY,
-        autoTextForm.template,
-        "Template pesan WhatsApp otomatis (auto text) dari data lead",
-      );
-      toast.success("Template auto text berhasil disimpan");
+      await Promise.all([
+        platformSettingsService.update(
+          WHATSAPP_AUTO_TEXT_KEY,
+          autoTextForm.template,
+          "Template pesan WhatsApp otomatis (auto text) dari data lead",
+        ),
+        platformSettingsService.update(
+          PRODUCT_META_KEYWORDS_BASE_KEY,
+          autoTextForm.metaKeywordsBase.trim(),
+          "Kata kunci dasar untuk saran otomatis Meta Keywords produk",
+        ),
+      ]);
+      toast.success("Pengaturan auto text berhasil disimpan");
       loadSettings();
     } catch (error) {
-      toast.error(`Gagal menyimpan template auto text: ${getErrorMessage(error)}`);
+      toast.error(`Gagal menyimpan auto text: ${getErrorMessage(error)}`);
     } finally {
       setUpdatingKey(null);
     }
@@ -592,6 +605,7 @@ export default function PlatformSettingsPage() {
                     title={ph.label}
                     onClick={() =>
                       setAutoTextForm((f) => ({
+                        ...f,
                         template: `${f.template}{${ph.key}}`,
                       }))
                     }
@@ -638,11 +652,74 @@ export default function PlatformSettingsPage() {
               <Button
                 variant="outline"
                 onClick={() =>
-                  setAutoTextForm({ template: DEFAULT_WHATSAPP_AUTO_TEXT })
+                  setAutoTextForm((f) => ({
+                    ...f,
+                    template: DEFAULT_WHATSAPP_AUTO_TEXT,
+                  }))
                 }
               >
                 Gunakan Template Bawaan
               </Button>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-5">
+            <div>
+              <h3 className="font-semibold text-gray-900">Auto Text Meta Keywords Produk</h3>
+              <p className="mt-1 text-sm text-gray-500">
+                Kata kunci dasar (dipisah koma) yang dipakai sebagai bahan saran
+                otomatis pada field Meta Keywords di form produk seller. Saran
+                menggabungkan kategori, nama, tag produk, dan kata kunci dasar ini.
+              </p>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Kata Kunci Dasar
+                </label>
+                <textarea
+                  rows={5}
+                  value={autoTextForm.metaKeywordsBase}
+                  onChange={(e) =>
+                    setAutoTextForm((f) => ({ ...f, metaKeywordsBase: e.target.value }))
+                  }
+                  placeholder="jual beli online, umkm, produk lokal, toko online"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+                <p className="mt-1 text-xs text-gray-500">
+                  Pisahkan setiap kata kunci dengan koma.
+                </p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Contoh Saran Otomatis
+                </label>
+                <div className="min-h-[5rem] rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
+                  {(() => {
+                    const preview = buildProductMetaKeywordSuggestions({
+                      name: "Keripik Pisang Manis",
+                      tags: "makanan, snack",
+                      categoryName: "Makanan & Minuman",
+                      baseKeywords: autoTextForm.metaKeywordsBase,
+                    });
+                    return preview.length === 0 ? (
+                      <p className="text-sm text-gray-400">Belum ada saran</p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {preview.map((kw) => (
+                          <span
+                            key={kw}
+                            className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700"
+                          >
+                            {kw}
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
             </div>
           </div>
         </div>

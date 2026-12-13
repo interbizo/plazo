@@ -9,6 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '@modules/database/prisma.service';
 import { OTPService } from '@common/services/otp.service';
 import { PasswordHelper } from '@common/utils/password.helper';
+import { buildPhoneCandidates } from '@common/utils/phone.util';
 import { OTPType } from '@prisma/client';
 import {
   VerifyOTPDto,
@@ -32,6 +33,7 @@ export class AuthOTPService {
    */
   async verifyRegistrationOTP(dto: VerifyOTPDto) {
     const { phone, code, type } = dto;
+    const phoneCandidates = buildPhoneCandidates(phone);
 
     // Verify OTP with the specified type
     const result = await this.otpService.verify(phone, code, type);
@@ -40,12 +42,12 @@ export class AuthOTPService {
       throw new BadRequestException(result.message);
     }
 
-    // Find user by phone
+    // Find user by phone (match against all plausible stored formats)
     const user = await this.prisma.user.findFirst({
       where: {
         OR: [
-          { phone },
-          { whatsappNumber: phone },
+          { phone: { in: phoneCandidates } },
+          { whatsappNumber: { in: phoneCandidates } },
         ],
       },
     });
@@ -129,14 +131,15 @@ export class AuthOTPService {
    */
   async resendOTP(dto: ResendOTPDto) {
     const { phone, type } = dto;
+    const phoneCandidates = buildPhoneCandidates(phone);
 
     // For registration, check if user exists
     if (type === OTPType.REGISTRATION) {
       const user = await this.prisma.user.findFirst({
         where: {
           OR: [
-            { phone },
-            { whatsappNumber: phone },
+            { phone: { in: phoneCandidates } },
+            { whatsappNumber: { in: phoneCandidates } },
           ],
         },
       });
@@ -157,8 +160,8 @@ export class AuthOTPService {
       const user = await this.prisma.user.findFirst({
         where: {
           OR: [
-            { phone },
-            { whatsappNumber: phone },
+            { phone: { in: phoneCandidates } },
+            { whatsappNumber: { in: phoneCandidates } },
           ],
         },
       });
@@ -195,18 +198,23 @@ export class AuthOTPService {
    */
   async forgotPassword(dto: ForgotPasswordDto) {
     const identifier = dto.identifier.trim();
+    const isEmail = identifier.includes('@');
 
     this.logger.log(`[FORGOT PASSWORD] Request OTP - Identifier: "${identifier}"`);
 
-    // Cari user berdasarkan email ATAU nomor WhatsApp/telepon
+    // Cari user berdasarkan email (case-insensitive) ATAU nomor WhatsApp/telepon
+    // dalam semua format yang mungkin tersimpan di DB (08xxx, 628xxx, +628xxx).
+    const phoneCandidates = isEmail ? [] : buildPhoneCandidates(identifier);
+
     const user = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { phone: identifier },
-          { whatsappNumber: identifier },
-          { email: identifier },
-        ],
-      },
+      where: isEmail
+        ? { email: { equals: identifier, mode: 'insensitive' } }
+        : {
+            OR: [
+              { phone: { in: phoneCandidates } },
+              { whatsappNumber: { in: phoneCandidates } },
+            ],
+          },
     });
 
     if (!user) {
@@ -253,6 +261,7 @@ export class AuthOTPService {
    */
   async resetPassword(dto: ResetPasswordDto) {
     const { phone, code, newPassword } = dto;
+    const phoneCandidates = buildPhoneCandidates(phone);
 
     this.logger.log(`[RESET PASSWORD] Attempting reset - Phone: "${phone}", Code: "${code}"`);
 
@@ -269,12 +278,12 @@ export class AuthOTPService {
       throw new BadRequestException(result.message);
     }
 
-    // Find user by phone
+    // Find user by phone (match against all plausible stored formats)
     const user = await this.prisma.user.findFirst({
       where: {
         OR: [
-          { phone },
-          { whatsappNumber: phone },
+          { phone: { in: phoneCandidates } },
+          { whatsappNumber: { in: phoneCandidates } },
         ],
       },
     });

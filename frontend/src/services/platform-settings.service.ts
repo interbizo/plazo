@@ -1,5 +1,6 @@
 import api from "@/lib/api";
 import { WHATSAPP_AUTO_TEXT_KEY } from "@/lib/whatsapp-checkout";
+import { PRODUCT_META_KEYWORDS_BASE_KEY } from "@/lib/product-meta-keywords";
 
 export interface PlatformSetting {
   id: string;
@@ -102,5 +103,11 @@ export const platformSettingsService = {
     const flags = await this.getPublicFlags();
     const value = flags[WHATSAPP_AUTO_TEXT_KEY];
     return value && value.trim() ? value : null;
+  },
+
+  // Ambil kata kunci dasar untuk Auto Text Meta Keywords produk (dari admin)
+  async getProductMetaKeywordsBase(): Promise<string> {
+    const flags = await this.getPublicFlags();
+    return flags[PRODUCT_META_KEYWORDS_BASE_KEY] || "";
   },
 };

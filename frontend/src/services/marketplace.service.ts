@@ -63,12 +63,24 @@ export const marketplaceApi = {
       params: { q, limit },
     }),
 
+  // Keyword yang banyak dicari (dihitung backend dari tag & popularitas listing)
+  getPopularKeywords: (limit = 8) =>
+    api.get<{ data: string[] }>("/api/public/search/popular-keywords", {
+      params: { limit },
+    }),
+
   // Products
   getProducts: (params?: BrowseParams) =>
     api.get<PaginatedResponse<Product>>("/api/public/products", { params }),
 
   getProductBySlug: (slug: string) =>
     api.get<{ product: Product }>(`/api/public/products/${slug}`),
+
+  // Rekomendasi produk serupa (berdasarkan kategori & nama produk)
+  getRelatedProducts: (slug: string, limit = 8) =>
+    api.get<{ data: Product[] }>(`/api/public/products/${slug}/related`, {
+      params: { limit },
+    }),
 
   trackProductView: (productId: string) =>
     api.post(`/api/public/products/${productId}/view`, {}),

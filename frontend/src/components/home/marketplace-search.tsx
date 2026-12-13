@@ -1,9 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Clock, Search, TrendingUp, X } from "lucide-react";
 import { CitySearchInput } from "@/components/ui/city-search-input";
+import { marketplaceApi } from "@/services/marketplace.service";
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  getRecentSearches,
+} from "@/lib/search-history";
 
 type TabKey = "all" | "product" | "service" | "store";
 
@@ -27,6 +33,21 @@ export function MarketplaceSearch({ popularTags = [] }: MarketplaceSearchProps) 
   const [tab, setTab] = useState<TabKey>("all");
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("");
+  const [popular, setPopular] = useState<string[]>(popularTags);
+  const [recent, setRecent] = useState<string[]>([]);
+
+  useEffect(() => {
+    setRecent(getRecentSearches());
+    marketplaceApi
+      .getPopularKeywords(8)
+      .then((res) => {
+        const list = res.data?.data;
+        if (Array.isArray(list) && list.length > 0) setPopular(list);
+      })
+      .catch(() => {
+        // fallback: pakai popularTags dari props
+      });
+  }, []);
 
   const buildHref = (keyword: string, tabKey: TabKey, cityName: string) => {
     const q = keyword.trim();
@@ -46,7 +67,16 @@ export function MarketplaceSearch({ popularTags = [] }: MarketplaceSearchProps) 
   };
 
   const go = (keyword: string, tabKey: TabKey = tab, cityName: string = city) => {
+    if (keyword.trim()) {
+      addRecentSearch(keyword);
+      setRecent(getRecentSearches());
+    }
     router.push(buildHref(keyword, tabKey, cityName));
+  };
+
+  const handleClearRecent = () => {
+    clearRecentSearches();
+    setRecent([]);
   };
 
   return (
@@ -114,11 +144,45 @@ export function MarketplaceSearch({ popularTags = [] }: MarketplaceSearchProps) 
         </button>
       </form>
 
-      {/* Tag pencarian populer */}
-      {popularTags.length > 0 && (
+      {/* Riwayat pencarian terakhir (localStorage) */}
+      {recent.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-medium text-[var(--ds-text-secondary)]">Populer:</span>
-          {popularTags.map((tag) => (
+          <span className="inline-flex items-center gap-1 font-medium text-[var(--ds-text-secondary)]">
+            <Clock className="h-3.5 w-3.5" />
+            Terakhir dicari:
+          </span>
+          {recent.map((term) => (
+            <button
+              key={term}
+              type="button"
+              onClick={() => {
+                setQuery(term);
+                go(term);
+              }}
+              className="rounded-full border border-[var(--ds-border-default)] bg-white px-2.5 py-1 font-medium text-[var(--ds-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            >
+              {term}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={handleClearRecent}
+            className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium text-[var(--ds-text-tertiary)] transition-colors hover:text-[var(--ds-danger)]"
+          >
+            <X className="h-3.5 w-3.5" />
+            Hapus
+          </button>
+        </div>
+      )}
+
+      {/* Tag pencarian populer */}
+      {popular.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 font-medium text-[var(--ds-text-secondary)]">
+            <TrendingUp className="h-3.5 w-3.5" />
+            Populer:
+          </span>
+          {popular.map((tag) => (
             <button
               key={tag}
               type="button"

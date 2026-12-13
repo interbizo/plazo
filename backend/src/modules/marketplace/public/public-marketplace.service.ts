@@ -9,6 +9,8 @@ import { PublicSearchDto, SortBy } from "./public-marketplace.dto";
 
 @Injectable()
 export class PublicMarketplaceService {
+  private popularKeywordsCache: { data: string[]; expiresAt: number } | null = null;
+
   constructor(
     private prisma: PrismaService,
     private meilisearch: MeilisearchService,
@@ -767,6 +769,60 @@ export class PublicMarketplaceService {
     }
 
     return { correction: null, suggestions: names };
+  }
+
+  /**
+   * Keyword populer di marketplace — dihitung dari frekuensi tag produk & jasa
+   * dengan jumlah penayangan tertinggi. Dipakai untuk chip "banyak dicari".
+   * Hasil disimpan di cache in-memory selama 10 menit.
+   */
+  async getPopularKeywords(limit: number = 8) {
+    const take = Math.min(Math.max(limit, 1), 20);
+    const now = Date.now();
+    if (this.popularKeywordsCache && this.popularKeywordsCache.expiresAt > now) {
+      return { data: this.popularKeywordsCache.data.slice(0, take) };
+    }
+
+    const [products, services] = await Promise.all([
+      this.prisma.product.findMany({
+        where: {
+          isPublished: true,
+          publishToMarketplace: true,
+          deletedAt: null,
+          tenant: { isActive: true },
+        },
+        select: { tags: true },
+        orderBy: [{ viewCount: "desc" }, { createdAt: "desc" }],
+        take: 200,
+      }),
+      this.prisma.service.findMany({
+        where: {
+          isPublished: true,
+          publishToMarketplace: true,
+          deletedAt: null,
+          tenant: { isActive: true },
+        },
+        select: { tags: true },
+        orderBy: [{ viewCount: "desc" }, { createdAt: "desc" }],
+        take: 100,
+      }),
+    ]);
+
+    const counts = new Map<string, number>();
+    for (const row of [...products, ...services]) {
+      for (const tag of row.tags || []) {
+        const keyword = tag.trim();
+        if (!keyword) continue;
+        counts.set(keyword, (counts.get(keyword) || 0) + 1);
+      }
+    }
+
+    const ranked = Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([keyword]) => keyword);
+
+    this.popularKeywordsCache = { data: ranked, expiresAt: now + 10 * 60 * 1000 };
+    return { data: ranked.slice(0, take) };
   }
 
   /**
@@ -1915,6 +1971,117 @@ export class PublicMarketplaceService {
         canonicalUrl: `/${normalizedProduct.tenant.subdomain}/products/${normalizedProduct.slug}`,
       },
     };
+  }
+
+  /**
+   * Rekomendasi produk serupa: berdasarkan kategori produk dan kemiripan nama.
+   * Mengutamakan produk dari kategori yang sama, lalu nama yang mengandung
+   * kata kunci dari nama produk sumber.
+   */
+  async getRelatedProducts(slug: string, limit: number = 8) {
+    const take = Math.min(Math.max(limit, 1), 20);
+    const base = await this.prisma.product.findFirst({
+      where: { slug, isPublished: true, deletedAt: null, tenant: { isActive: true } },
+      select: { id: true, name: true, categoryId: true },
+    });
+    if (!base) return { data: [] };
+
+    // Kata kunci dari nama produk (abaikan kata yang terlalu pendek)
+    const tokens = Array.from(
+      new Set(
+        base.name
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((token) => token.length >= 3),
+      ),
+    ).slice(0, 6);
+
+    const whereBase: any = {
+      isPublished: true,
+      publishToMarketplace: true,
+      deletedAt: null,
+      tenant: { isActive: true },
+      id: { not: base.id },
+    };
+
+    const OR: any[] = [];
+    if (base.categoryId) OR.push({ categoryId: base.categoryId });
+    tokens.forEach((token) =>
+      OR.push({ name: { contains: token, mode: "insensitive" } }),
+    );
+
+    const candidates = await this.prisma.product.findMany({
+      where: OR.length ? { ...whereBase, OR } : whereBase,
+      take: Math.max(take * 4, 24),
+      orderBy: [{ isBoosted: "desc" }, { createdAt: "desc" }],
+      include: {
+        category: { select: { id: true, name: true, slug: true, parentId: true } },
+        ...this.getVariantListInclude(),
+        tenant: {
+          select: {
+            id: true,
+            name: true,
+            subdomain: true,
+            logo: true,
+            owner: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                avatar: true,
+                lastActiveAt: true,
+                sellerProfile: {
+                  select: { averageRating: true, totalReviews: true },
+                },
+              },
+            },
+          },
+        },
+        reviews: { select: { rating: true } },
+        orderItems: {
+          where: { order: { status: "COMPLETED" } },
+          select: { id: true },
+        },
+      },
+    });
+
+    // Skor relevansi: kategori sama + jumlah kata nama yang cocok
+    const scored = candidates.map((product) => {
+      const nameLower = product.name.toLowerCase();
+      const tokenMatches = tokens.reduce(
+        (total, token) => total + (nameLower.includes(token) ? 1 : 0),
+        0,
+      );
+      const categoryMatch =
+        base.categoryId && product.categoryId === base.categoryId ? 1 : 0;
+      return {
+        product,
+        score: categoryMatch * 100 + tokenMatches * 10 + (product.isBoosted ? 1 : 0),
+      };
+    });
+    scored.sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.product.createdAt.getTime() - a.product.createdAt.getTime(),
+    );
+
+    const productsWithStats = scored.slice(0, take).map(({ product }) => {
+      const reviews = product.reviews || [];
+      const averageRating =
+        reviews.length > 0
+          ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+          : 0;
+      const totalSales = product.orderItems?.length || 0;
+      const { reviews: _, orderItems: __, ...productData } = product as any;
+      return {
+        ...this.withEffectiveProductStock(productData),
+        averageRating: Math.round(averageRating * 10) / 10,
+        totalReviews: reviews.length,
+        totalSales,
+      };
+    });
+
+    return { data: productsWithStats };
   }
 
   /**

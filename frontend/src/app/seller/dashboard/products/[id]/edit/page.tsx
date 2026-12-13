@@ -21,6 +21,8 @@ import { ArrowLeft, Upload, X, Image as ImageIcon, Trash2 } from "lucide-react";
 import Link from "next/link";
 import type { Product, Category } from "@/types";
 import { CategorySubcategorySelect } from "@/components/ui/category-subcategory-select";
+import { buildProductMetaKeywordSuggestions } from "@/lib/product-meta-keywords";
+import { platformSettingsService } from "@/services/platform-settings.service";
 
 export default function EditProductPage() {
   const router = useRouter();
@@ -28,6 +30,7 @@ export default function EditProductPage() {
   const productId = params.id as string;
 
   const [categories, setCategories] = useState<Category[]>([]);
+  const [metaKeywordsBase, setMetaKeywordsBase] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -185,6 +188,10 @@ export default function EditProductPage() {
       }
     };
     load();
+    platformSettingsService
+      .getProductMetaKeywordsBase()
+      .then(setMetaKeywordsBase)
+      .catch(() => {});
   }, [productId, router]);
 
   // Handle file selection and auto-upload (for product images)
@@ -452,6 +459,25 @@ export default function EditProductPage() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const metaKeywordSuggestions = buildProductMetaKeywordSuggestions({
+    name: form.name,
+    tags: form.tags,
+    categoryName: categories.find((c) => c.id === form.categoryId)?.name,
+    baseKeywords: metaKeywordsBase,
+  });
+
+  const addMetaKeyword = (keyword: string) => {
+    const current = form.metaKeywords
+      .split(",")
+      .map((k) => k.trim())
+      .filter(Boolean);
+    if (current.some((k) => k.toLowerCase() === keyword.toLowerCase())) return;
+    setForm((f) => ({
+      ...f,
+      metaKeywords: [...current, keyword].join(", "),
+    }));
   };
 
   if (isLoading) {
@@ -782,12 +808,33 @@ export default function EditProductPage() {
               placeholder="Jika dikosongkan, diambil dari deskripsi produk"
             />
           </div>
-          <Input
-            label="Meta Keywords"
-            value={form.metaKeywords}
-            onChange={(e) => setForm({ ...form, metaKeywords: e.target.value })}
-            placeholder="baju pria, kaos distro, fashion indonesia"
-          />
+          <div>
+            <Input
+              label="Meta Keywords"
+              value={form.metaKeywords}
+              onChange={(e) => setForm({ ...form, metaKeywords: e.target.value })}
+              placeholder="baju pria, kaos distro, fashion indonesia"
+            />
+            {metaKeywordSuggestions.length > 0 && (
+              <div className="mt-2">
+                <p className="mb-1 text-xs text-gray-500">
+                  Saran otomatis (klik untuk menambahkan):
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {metaKeywordSuggestions.map((kw) => (
+                    <button
+                      key={kw}
+                      type="button"
+                      onClick={() => addMetaKeyword(kw)}
+                      className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100"
+                    >
+                      + {kw}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Product Variants - Only for Physical Products */}

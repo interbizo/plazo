@@ -8,6 +8,7 @@ import {
 import { JwtService } from "@nestjs/jwt";
 import { PrismaService } from "@modules/database/prisma.service";
 import { PasswordHelper } from "@common/utils/password.helper";
+import { buildPhoneCandidates } from "@common/utils/phone.util";
 import { UserRole, OTPType } from "@prisma/client";
 import {
   RegisterDto,
@@ -290,19 +291,25 @@ export class AuthService {
   async login(loginDto: LoginDto) {
     const { identifier, password } = loginDto;
 
-    // Kunci brute-force memakai identifier apa adanya (email atau nomor HP)
-    const attemptKey = identifier.trim().toLowerCase();
-    const isEmail = attemptKey.includes("@");
-    const phoneDigits = identifier.replace(/[\s-]/g, "");
+    const trimmedIdentifier = identifier.trim();
+    const isEmail = trimmedIdentifier.toLowerCase().includes("@");
+
+    // Kunci brute-force: untuk nomor HP dinormalisasi ke format lokal (08xxx)
+    // agar percobaan dengan 628xxx / +628xxx / 08xxx tetap dihitung ke lockout yang sama.
+    const attemptKey = isEmail
+      ? trimmedIdentifier.toLowerCase()
+      : "0" + trimmedIdentifier.replace(/\D/g, "").replace(/^62/, "").replace(/^0/, "");
+
+    const phoneCandidates = isEmail ? [] : buildPhoneCandidates(trimmedIdentifier);
 
     // Check brute-force lockout
     this.checkLoginAttempts(attemptKey);
 
-    // Find user by email OR phone/whatsapp
+    // Find user by email OR phone/whatsapp (phone matches all plausible stored formats)
     const user = await this.prisma.user.findFirst({
       where: isEmail
-        ? { email: attemptKey }
-        : { OR: [{ phone: phoneDigits }, { whatsappNumber: phoneDigits }] },
+        ? { email: trimmedIdentifier.toLowerCase() }
+        : { OR: [{ phone: { in: phoneCandidates } }, { whatsappNumber: { in: phoneCandidates } }] },
     });
 
     if (!user) {

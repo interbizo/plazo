@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '@modules/database/prisma.service';
 import { EmailVerificationService } from './email-verification.service';
 import { OTPService } from './otp.service';
+import { buildPhoneCandidates } from '@common/utils/phone.util';
 import { OTPType } from '@prisma/client';
 
 export enum VerificationMethod {
@@ -76,9 +77,13 @@ export class UnifiedVerificationService {
         },
       });
     } else if (phone) {
+      const phoneCandidates = buildPhoneCandidates(phone);
       user = await this.prisma.user.findFirst({
         where: {
-          OR: [{ phone }, { whatsappNumber: phone }],
+          OR: [
+            { phone: { in: phoneCandidates } },
+            { whatsappNumber: { in: phoneCandidates } },
+          ],
         },
         select: {
           id: true,

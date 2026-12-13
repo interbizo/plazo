@@ -28,7 +28,6 @@ import { StoreCard } from "@/components/shared/store-card";
 import { CategoryCard } from "@/components/shared/category-card";
 import { MarketplaceSearch } from "@/components/home/marketplace-search";
 import { ReportFloat } from "@/components/shared/report-float";
-import { useAuthStore } from "@/stores/auth.store";
 
 // ── Konten statis section (hardcoded dulu, mudah dipindah ke CMS nanti) ──
 const POPULAR_TAGS = ["Desain Logo", "Jasa Website", "Kemasan UMKM", "Frozen Food"];
@@ -141,16 +140,6 @@ export default function MarketplaceHomePage() {
   const [hero, setHero] = useState<LandingHero | null>(null);
   const [expandedFaq, setExpandedFaq] = useState<string | null>(null);
   const [feedTab, setFeedTab] = useState<"products" | "services">("products");
-
-  const user = useAuthStore((s) => s.user);
-  // Mitra yang sudah punya toko langsung diarahkan ke halaman pembayaran saat memilih paket.
-  const isSellerWithStore = user?.role === "SELLER" && Boolean(user?.tenantSubdomain);
-  const planCheckoutHref = (plan: LandingPlan) => {
-    const encoded = encodeURIComponent(plan.plan ?? plan.name);
-    return isSellerWithStore
-      ? `/seller/dashboard/subscription/payment?plan=${encoded}`
-      : `/register?tab=mitra&plan=${encoded}`;
-  };
 
   // ── Muat data homepage (kategori populer, toko laris, feed produk & jasa) ──
   useEffect(() => {
@@ -416,11 +405,11 @@ export default function MarketplaceHomePage() {
 
       {/* ── 4. Benefit ── */}
       {benefits.length > 0 && (
-        <section className="border-b border-[var(--ds-border-default)] bg-white">
+        <section id="benefit" className="scroll-mt-24 border-b border-[var(--ds-border-default)] bg-white">
           <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
             <div
               data-plazo-reveal
-              className="plazo-scroll-reveal grid divide-y divide-[var(--ds-border-default)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
+              className="plazo-scroll-reveal grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-4"
             >
               {benefits.slice(0, 4).map((benefit) => {
                 const Icon = (benefit.icon && BENEFIT_ICON_MAP[benefit.icon]) || Truck;
@@ -587,7 +576,7 @@ export default function MarketplaceHomePage() {
           </div>
 
           {/* Keunggulan */}
-          <div className="mt-12">
+          <div id="keunggulan" className="mt-12 scroll-mt-24">
             <h3 className="mb-5 text-center text-lg font-semibold tracking-[-0.03em]">Keunggulan Plazo</h3>
             <div
               data-plazo-reveal
@@ -711,7 +700,7 @@ export default function MarketplaceHomePage() {
                     ))}
                   </ul>
                   <Link
-                    href={planCheckoutHref(plan)}
+                    href={`/checkout?plan=${encodeURIComponent(plan.plan ?? plan.name)}`}
                     className={
                       "mt-6 inline-flex items-center justify-center gap-1 rounded-ds-md px-4 py-2.5 text-sm font-semibold transition-colors " +
                       (isFeatured
@@ -730,7 +719,7 @@ export default function MarketplaceHomePage() {
 
       {/* ── 11. Testimoni ── */}
       {testimonials.length > 0 && (
-        <section className="border-t border-[var(--ds-border-default)] bg-[var(--ds-bg-secondary)]">
+        <section id="testimoni" className="scroll-mt-24 border-t border-[var(--ds-border-default)] bg-[var(--ds-bg-secondary)]">
           <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
             <div data-plazo-reveal className="plazo-scroll-reveal text-center">
               <h2 className="text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">Testimoni Seller</h2>

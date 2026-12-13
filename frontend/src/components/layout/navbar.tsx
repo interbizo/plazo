@@ -26,10 +26,17 @@ import {
   MessageSquare,
   Palette,
   Newspaper,
+  Clock,
+  TrendingUp,
 } from "lucide-react";
 
 import { useFeatureFlagsStore } from "@/stores/feature-flags.store";
 import { marketplaceApi } from "@/services/marketplace.service";
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  getRecentSearches,
+} from "@/lib/search-history";
 
 interface NavbarProps {
   settings?: Record<string, string>;
@@ -48,6 +55,8 @@ export function Navbar({ settings = {} }: NavbarProps) {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [popularKeywords, setPopularKeywords] = useState<string[]>([]);
   const [mounted, setMounted] = useState(false);
   const flags = useFeatureFlagsStore((s) => s.flags);
   const fetchFlags = useFeatureFlagsStore((s) => s.fetchFlags);
@@ -61,6 +70,18 @@ export function Navbar({ settings = {} }: NavbarProps) {
   // Track client mount to avoid hydration mismatch
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // Muat riwayat pencarian lokal + keyword populer untuk dropdown saat input fokus
+  useEffect(() => {
+    setRecentSearches(getRecentSearches());
+    marketplaceApi
+      .getPopularKeywords(6)
+      .then((res) => {
+        const list = res.data?.data;
+        if (Array.isArray(list)) setPopularKeywords(list);
+      })
+      .catch(() => {});
   }, []);
 
   // Fetch counts on auth
@@ -160,11 +181,21 @@ export function Navbar({ settings = {} }: NavbarProps) {
     pathname.startsWith("/admin");
   if (isDashboard) return null;
 
+  // Eksekusi pencarian + catat ke riwayat lokal
+  const commitSearch = (term: string) => {
+    const q = term.trim();
+    if (!q) return;
+    addRecentSearch(q);
+    setRecentSearches(getRecentSearches());
+    setSearchQuery(q);
+    setShowSuggestions(false);
+    setActiveIndex(-1);
+    router.push(`/search?q=${encodeURIComponent(q)}`);
+  };
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-    }
+    commitSearch(searchQuery);
   };
 
   const allNavLinks = [
@@ -183,8 +214,8 @@ export function Navbar({ settings = {} }: NavbarProps) {
   });
   const landingNavLinks = [
     { href: "/#benefit", label: "Benefit" },
-    { href: "/#cara-kerja", label: "Cara Kerja" },
     { href: "/#keunggulan", label: "Keunggulan" },
+    { href: "/#cara-kerja", label: "Cara Kerja" },
     { href: "/#harga", label: "Harga" },
     { href: "/#testimoni", label: "Testimoni" },
     { href: "/#faq", label: "FAQ" },
@@ -247,7 +278,12 @@ export function Navbar({ settings = {} }: NavbarProps) {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       onFocus={() => {
-                        if (suggestions.length > 0 || correction) setShowSuggestions(true);
+                        setRecentSearches(getRecentSearches());
+                        if (searchQuery.trim().length < 2) {
+                          setShowSuggestions(true);
+                        } else if (suggestions.length > 0 || correction) {
+                          setShowSuggestions(true);
+                        }
                       }}
                       onKeyDown={handleSearchKeyDown}
                       placeholder="Cari produk, jasa, artikel, forum, project..."
@@ -279,76 +315,131 @@ export function Navbar({ settings = {} }: NavbarProps) {
                 </div>
               </form>
 
-              {/* Suggestions dropdown — saran teks ala Google + koreksi typo */}
+              {/* Suggestions dropdown — riwayat/populer saat kosong, saran teks ala Google + koreksi typo saat mengetik */}
               {showSuggestions && (
                 <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl">
-                  {suggestionsLoading && suggestions.length === 0 && (
-                    <div className="px-4 py-3 text-sm text-gray-500">
-                      Mencari...
-                    </div>
-                  )}
-                  {!suggestionsLoading &&
-                    suggestions.length === 0 &&
-                    !correction && (
-                      <div className="px-4 py-3 text-sm text-gray-500">
-                        Tidak ada hasil
-                      </div>
-                    )}
-                  {/* Koreksi typo */}
-                  {correction && correction !== searchQuery.trim() && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery(correction);
-                        setShowSuggestions(false);
-                        setActiveIndex(-1);
-                        router.push(`/search?q=${encodeURIComponent(correction)}`);
-                      }}
-                      onMouseEnter={() => setActiveIndex(0)}
-                      className={`flex w-full items-center gap-2 border-b border-brand/15 px-4 py-3 text-left transition-colors ${
-                        activeIndex === 0 ? "bg-brand/10" : "bg-brand/5 hover:bg-brand/10"
-                      }`}
-                    >
-                      <Search className="h-4 w-4 shrink-0 text-brand" />
-                      <span className="text-sm text-gray-600">
-                        Apakah maksud Anda:{" "}
-                        <span className="font-semibold text-brand">
-                          {correction}
-                        </span>
-                      </span>
-                    </button>
-                  )}
-                  {/* Saran teks (nama produk/jasa) */}
-                  {suggestions.map((name, idx) => {
-                    const itemIndex = correction && correction !== searchQuery.trim() ? idx + 1 : idx;
-                    return (
-                      <button
-                        key={name}
-                        type="button"
-                        onClick={() => {
-                          setSearchQuery(name);
-                          setShowSuggestions(false);
-                          setActiveIndex(-1);
-                          router.push(`/search?q=${encodeURIComponent(name)}`);
-                        }}
-                        onMouseEnter={() => setActiveIndex(itemIndex)}
-                        className={`flex w-full items-center gap-2 px-4 py-2.5 text-left transition-colors ${
-                          activeIndex === itemIndex ? "bg-brand/5" : "hover:bg-brand/5"
-                        }`}
-                      >
-                        <Search className="h-4 w-4 shrink-0 text-gray-400" />
-                        <span className="truncate text-sm text-gray-900">{name}</span>
-                      </button>
-                    );
-                  })}
-                  {(suggestions.length > 0 || correction) && (
-                    <Link
-                      href={`/search?q=${encodeURIComponent(searchQuery.trim())}`}
-                      onClick={() => setShowSuggestions(false)}
-                      className="block border-t border-gray-100 px-4 py-2.5 text-center text-xs font-semibold text-brand hover:bg-brand/5 transition-colors"
-                    >
-                      Lihat semua hasil →
-                    </Link>
+                  {searchQuery.trim().length < 2 ? (
+                    <>
+                      {recentSearches.length === 0 && popularKeywords.length === 0 && (
+                        <div className="px-4 py-3 text-sm text-gray-500">
+                          Mulai mengetik untuk mencari produk, jasa, atau toko
+                        </div>
+                      )}
+                      {recentSearches.length > 0 && (
+                        <div className="py-1">
+                          <div className="flex items-center justify-between px-4 pb-1 pt-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                              <Clock className="h-3.5 w-3.5" />
+                              Terakhir dicari
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                clearRecentSearches();
+                                setRecentSearches([]);
+                              }}
+                              className="text-xs font-medium text-gray-400 transition-colors hover:text-red-500"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                          {recentSearches.map((term) => (
+                            <button
+                              key={term}
+                              type="button"
+                              onClick={() => commitSearch(term)}
+                              className="flex w-full items-center gap-2 px-4 py-2 text-left transition-colors hover:bg-brand/5"
+                            >
+                              <Clock className="h-4 w-4 shrink-0 text-gray-400" />
+                              <span className="truncate text-sm text-gray-900">{term}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {popularKeywords.length > 0 && (
+                        <div className="border-t border-gray-100 py-1">
+                          <div className="px-4 pb-1 pt-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                              <TrendingUp className="h-3.5 w-3.5" />
+                              Banyak dicari
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-2 px-4 pt-1 pb-2">
+                            {popularKeywords.map((kw) => (
+                              <button
+                                key={kw}
+                                type="button"
+                                onClick={() => commitSearch(kw)}
+                                className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-medium text-gray-600 transition-colors hover:border-brand hover:text-brand"
+                              >
+                                {kw}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {suggestionsLoading && suggestions.length === 0 && (
+                        <div className="px-4 py-3 text-sm text-gray-500">
+                          Mencari...
+                        </div>
+                      )}
+                      {!suggestionsLoading &&
+                        suggestions.length === 0 &&
+                        !correction && (
+                          <div className="px-4 py-3 text-sm text-gray-500">
+                            Tidak ada hasil
+                          </div>
+                        )}
+                      {/* Koreksi typo */}
+                      {correction && correction !== searchQuery.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => commitSearch(correction)}
+                          onMouseEnter={() => setActiveIndex(0)}
+                          className={`flex w-full items-center gap-2 border-b border-brand/15 px-4 py-3 text-left transition-colors ${
+                            activeIndex === 0 ? "bg-brand/10" : "bg-brand/5 hover:bg-brand/10"
+                          }`}
+                        >
+                          <Search className="h-4 w-4 shrink-0 text-brand" />
+                          <span className="text-sm text-gray-600">
+                            Apakah maksud Anda:{" "}
+                            <span className="font-semibold text-brand">
+                              {correction}
+                            </span>
+                          </span>
+                        </button>
+                      )}
+                      {/* Saran teks (nama produk/jasa) */}
+                      {suggestions.map((name, idx) => {
+                        const itemIndex = correction && correction !== searchQuery.trim() ? idx + 1 : idx;
+                        return (
+                          <button
+                            key={name}
+                            type="button"
+                            onClick={() => commitSearch(name)}
+                            onMouseEnter={() => setActiveIndex(itemIndex)}
+                            className={`flex w-full items-center gap-2 px-4 py-2.5 text-left transition-colors ${
+                              activeIndex === itemIndex ? "bg-brand/5" : "hover:bg-brand/5"
+                            }`}
+                          >
+                            <Search className="h-4 w-4 shrink-0 text-gray-400" />
+                            <span className="truncate text-sm text-gray-900">{name}</span>
+                          </button>
+                        );
+                      })}
+                      {(suggestions.length > 0 || correction) && (
+                        <Link
+                          href={`/search?q=${encodeURIComponent(searchQuery.trim())}`}
+                          onClick={() => setShowSuggestions(false)}
+                          className="block border-t border-gray-100 px-4 py-2.5 text-center text-xs font-semibold text-brand hover:bg-brand/5 transition-colors"
+                        >
+                          Lihat semua hasil →
+                        </Link>
+                      )}
+                    </>
                   )}
                 </div>
               )}
@@ -499,7 +590,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
                 </div>
               </details>
             )}
-            {isLandingPage ? landingNavLinks.map((link) => <Link key={link.href} href={link.href} className="font-medium text-gray-600 transition-colors hover:text-brand">{link.label}</Link>) : navLinks.map((link) => {
+            {isLandingPage ? landingNavLinks.map((link) => <a key={link.href} href={link.href} className="font-medium text-gray-600 transition-colors hover:text-brand">{link.label}</a>) : navLinks.map((link) => {
               const Icon = link.icon;
               const isActive = pathname === link.href;
               return <Link key={link.href} href={link.href} className={`flex items-center gap-1.5 font-medium transition-colors ${isActive ? "text-brand" : "text-gray-600 hover:text-brand"}`}><Icon className="h-4 w-4" />{link.label}</Link>;
@@ -521,7 +612,7 @@ export function Navbar({ settings = {} }: NavbarProps) {
                 })}
                 <div className="my-2 border-t border-gray-100" />
                 <p className="px-3 text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Landing page</p>
-                {landingNavLinks.map((link) => <Link key={link.href} href={link.href} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-brand/5 hover:text-brand" onClick={() => setMobileOpen(false)}>{link.label}</Link>)}
+                {landingNavLinks.map((link) => <a key={link.href} href={link.href} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-brand/5 hover:text-brand" onClick={() => setMobileOpen(false)}>{link.label}</a>)}
               </>
             ) : navLinks.map((link) => {
               const Icon = link.icon;

@@ -34,6 +34,8 @@ import {
   Phone,
 } from "lucide-react";
 import { ReviewSection } from "@/components/review-section";
+import { ProductCard } from "@/components/shared/product-card";
+import type { Product } from "@/types";
 import toast from "react-hot-toast";
 
 export interface ProductTenant {
@@ -135,11 +137,28 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const [isShippingLoading, setIsShippingLoading] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [autoTextTemplate, setAutoTextTemplate] = useState<string | null>(null);
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
 
   // Track view (fire-and-forget, non-blocking). Runs once per product on mount.
   useEffect(() => {
     marketplaceApi.trackProductView(product.id).catch(() => {});
   }, [product.id]);
+
+  // Rekomendasi produk serupa (berdasarkan kategori & nama produk)
+  useEffect(() => {
+    let active = true;
+    marketplaceApi
+      .getRelatedProducts(slug, 8)
+      .then((res) => {
+        if (active) setRelatedProducts(res.data?.data ?? []);
+      })
+      .catch(() => {
+        if (active) setRelatedProducts([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug]);
 
   // Ambil template "auto text" WhatsApp yang diatur admin (opsional).
   useEffect(() => {
@@ -688,6 +707,17 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
       </div>
 
       {product.id && <ReviewSection sellerId={tenant?.owner?.id} productId={product.id} />}
+
+      {relatedProducts.length > 0 && (
+        <section className="mt-10 border-t pt-8">
+          <h2 className="mb-4 text-lg font-semibold text-gray-900">Produk Serupa</h2>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {relatedProducts.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

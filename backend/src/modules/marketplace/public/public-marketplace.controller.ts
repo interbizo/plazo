@@ -69,6 +69,11 @@ export class PublicMarketplaceController {
     return this.publicService.getSearchSuggestions(q || "", Number(limit) || 5);
   }
 
+  @Get("search/popular-keywords")
+  getPopularKeywords(@Query("limit") limit?: string) {
+    return this.publicService.getPopularKeywords(Number(limit) || 8);
+  }
+
   @Get("jobs")
   browseJobs(@Query() query: PublicSearchDto) {
     return this.publicService.browseJobs(query);
@@ -95,6 +100,14 @@ export class PublicMarketplaceController {
   @Get("products/:slug")
   getProductBySlug(@Param("slug") slug: string) {
     return this.publicService.getPublicProductBySlug(slug);
+  }
+
+  @Get("products/:slug/related")
+  getRelatedProducts(
+    @Param("slug") slug: string,
+    @Query("limit") limit?: string,
+  ) {
+    return this.publicService.getRelatedProducts(slug, Number(limit) || 8);
   }
 
   @Get("services/:slug")
