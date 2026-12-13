@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { formatPrice } from "@/lib/utils";
+import { resolveImageUrl } from "@/lib/image-url";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Store,
@@ -94,7 +95,7 @@ export default function StorePage() {
             <div className="relative h-72 sm:h-96 lg:h-[28rem] w-full">
               <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/40 to-black/60 z-10" />
               <Image
-                src={store.banner}
+                src={resolveImageUrl(store.banner)}
                 alt={store.name}
                 fill
                 className="object-cover"
@@ -146,7 +147,7 @@ export default function StorePage() {
                     {store.logo ? (
                       <div className="relative">
                         <Image
-                          src={store.logo}
+                          src={resolveImageUrl(store.logo)}
                           alt={store.name}
                           width={112}
                           height={112}
@@ -379,7 +380,7 @@ export default function StorePage() {
                     {(p.thumbnail || p.images?.[0]) ? (
                       <div className="relative aspect-[4/3] bg-gray-100 overflow-hidden">
                         <Image
-                          src={p.thumbnail || p.images?.[0]}
+                          src={resolveImageUrl(p.thumbnail || p.images?.[0])}
                           alt={p.name}
                           fill
                           className="object-cover transition-transform duration-700 group-hover:scale-110"
@@ -474,7 +475,7 @@ export default function StorePage() {
                     {(s.thumbnail || s.gallery?.[0]) ? (
                       <div className="relative aspect-[16/9] bg-gray-100 overflow-hidden">
                         <Image
-                          src={s.thumbnail || s.gallery?.[0]}
+                          src={resolveImageUrl(s.thumbnail || s.gallery?.[0])}
                           alt={s.name}
                           fill
                           className="object-cover transition-transform duration-700 group-hover:scale-110"

@@ -9,6 +9,7 @@ import { chatApi } from "@/services/chat.service";
 import { trackWhatsappClick } from "@/services/analytics.service";
 import { platformSettingsService } from "@/services/platform-settings.service";
 import { getSubdomainLink, getSubdomainUrl } from "@/lib/domain";
+import { resolveImageUrl } from "@/lib/image-url";
 import { createWhatsAppCheckoutUrl } from "@/lib/whatsapp-checkout";
 import { useCurrentPageUrl } from "@/hooks/use-current-page-url";
 import { useAuthStore } from "@/stores/auth.store";
@@ -256,7 +257,7 @@ export default function ServiceDetailPage() {
           <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-100">
             {gallery.length > 0 ? (
               <Image
-                src={gallery[selectedImage]}
+                src={resolveImageUrl(gallery[selectedImage])}
                 alt={service.name}
                 fill
                 className="object-cover"
@@ -282,7 +283,7 @@ export default function ServiceDetailPage() {
                     index === selectedImage ? "border-blue-500" : "border-gray-200"
                   }`}
                 >
-                  <Image src={img} alt="" fill className="object-cover" sizes="96px" />
+                  <Image src={resolveImageUrl(img)} alt="" fill className="object-cover" sizes="96px" />
                 </button>
               ))}
             </div>
@@ -297,7 +298,7 @@ export default function ServiceDetailPage() {
                 className="mt-3 flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600"
               >
                 {tenant.logo ? (
-                  <Image src={tenant.logo} alt={tenant.name} width={24} height={24} className="rounded-full" />
+                  <Image src={resolveImageUrl(tenant.logo)} alt={tenant.name} width={24} height={24} className="rounded-full" />
                 ) : (
                   <Store className="h-5 w-5 text-gray-400" />
                 )}
@@ -465,7 +466,7 @@ export default function ServiceDetailPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     {tenant.logo ? (
-                      <Image src={tenant.logo} alt={tenant.name} width={32} height={32} className="rounded-full" />
+                      <Image src={resolveImageUrl(tenant.logo)} alt={tenant.name} width={32} height={32} className="rounded-full" />
                     ) : (
                       <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100">
                         <Store className="h-4 w-4 text-blue-600" />

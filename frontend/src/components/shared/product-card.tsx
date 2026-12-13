@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/types";
 import { formatPrice } from "@/lib/utils";
+import { resolveImageUrl } from "@/lib/image-url";
 import { getSubdomainLink } from "@/lib/domain";
 import { Star, ShoppingBag, Store, TrendingUp, Award, Clock } from "lucide-react";
 import { WishlistButton } from "@/components/shared/wishlist-button";
@@ -67,7 +68,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="relative aspect-square overflow-hidden bg-gray-100">
           {product.thumbnail || product.images?.[0] ? (
             <Image
-              src={product.thumbnail || product.images[0]}
+              src={resolveImageUrl(product.thumbnail || product.images[0])}
               alt={product.name}
               fill
               className="object-cover transition-transform duration-300 group-hover:scale-105"

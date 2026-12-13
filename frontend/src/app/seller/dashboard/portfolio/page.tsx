@@ -10,6 +10,7 @@ import { Briefcase, Plus, Edit, Trash2, X, Upload } from "lucide-react";
 import Image from "next/image";
 import toast from "react-hot-toast";
 import { uploadApi } from "@/services/upload.service";
+import { resolveImageUrl } from "@/lib/image-url";
 
 interface PortfolioItem {
   id: string;
@@ -263,7 +264,7 @@ export default function PortfolioPage() {
             >
               {item.images && item.images.length > 0 && (
                 <Image
-                  src={item.images[0]}
+                  src={resolveImageUrl(item.images[0])}
                   alt={item.title}
                   width={400}
                   height={160}

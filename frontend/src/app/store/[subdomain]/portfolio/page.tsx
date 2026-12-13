@@ -8,6 +8,7 @@ import { marketplaceApi } from "@/services/marketplace.service";
 import { Spinner } from "@/components/ui/spinner";
 import { Briefcase, ExternalLink, ArrowLeft, ImageIcon } from "lucide-react";
 import { getStorefrontPath } from "@/lib/domain";
+import { resolveImageUrl } from "@/lib/image-url";
 
 interface PortfolioFile {
   url: string;
@@ -128,7 +129,7 @@ export default function PortfolioPage() {
                     className="group relative aspect-[4/3] overflow-hidden rounded-lg border border-gray-200 bg-gray-100"
                   >
                     <Image
-                      src={file}
+                      src={resolveImageUrl(file)}
                       alt={`Portfolio ${index + 1}`}
                       fill
                       className="object-cover transition-transform duration-300 group-hover:scale-105"

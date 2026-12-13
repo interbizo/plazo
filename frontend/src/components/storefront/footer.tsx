@@ -12,6 +12,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import type { Tenant, StorePage } from "@/types";
+import { resolveImageUrl } from "@/lib/image-url";
 
 // Simple social media icons as SVG components
 const Instagram = ({ className }: { className?: string }) => (
@@ -81,7 +82,7 @@ export function StorefrontFooter({ store, subdomain }: StorefrontFooterProps) {
             <div className="flex items-center gap-3 mb-4">
               {store.logo ? (
                 <img
-                  src={store.logo}
+                  src={resolveImageUrl(store.logo)}
                   alt={store.name}
                   className="h-12 w-12 rounded-lg object-cover ring-2 ring-gray-100"
                 />

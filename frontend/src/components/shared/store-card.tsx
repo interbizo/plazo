@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { TrendingStore } from "@/types";
+import { resolveImageUrl } from "@/lib/image-url";
 import {
   getStoreProductUrl,
   getStoreServiceUrl,
@@ -43,7 +44,7 @@ export function StoreCard({ store }: StoreCardProps) {
       <div className="relative h-20 w-full overflow-hidden" style={{ background: themeAccent }}>
         {store.banner && (
           <Image
-            src={store.banner}
+            src={resolveImageUrl(store.banner)}
             alt=""
             fill
             className="object-cover"
@@ -59,7 +60,7 @@ export function StoreCard({ store }: StoreCardProps) {
           <div className="grid h-14 w-14 place-items-center overflow-hidden rounded-ds-md border-2 border-white bg-white shadow-ds-base">
             {store.logo ? (
               <Image
-                src={store.logo}
+                src={resolveImageUrl(store.logo)}
                 alt={store.name}
                 width={56}
                 height={56}
@@ -110,7 +111,7 @@ export function StoreCard({ store }: StoreCardProps) {
                 <div className="relative aspect-square bg-[var(--ds-bg-secondary)]">
                   {item.thumbnail ? (
                     <Image
-                      src={item.thumbnail}
+                      src={resolveImageUrl(item.thumbnail)}
                       alt={item.name}
                       fill
                       className="object-cover transition-transform duration-200 group-hover/thumb:scale-105"

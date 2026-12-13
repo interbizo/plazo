@@ -1,6 +1,6 @@
 "use client";
 
-const MIN_WORDS = 800;
+const MIN_WORDS = 10;
 const MAX_WORDS = 1600;
 
 /**

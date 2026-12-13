@@ -6,6 +6,7 @@ import Link from "next/link";
 import { buyerApi } from "@/services/buyer.service";
 import { getErrorMessage } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
+import { resolveImageUrl } from "@/lib/image-url";
 import { Spinner } from "@/components/ui/spinner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Heart, Trash2, ShoppingBag, Briefcase } from "lucide-react";
@@ -120,7 +121,7 @@ export default function WishlistPage() {
                 <div className="relative aspect-video overflow-hidden bg-gray-100">
                   {image ? (
                     <Image
-                      src={image}
+                      src={resolveImageUrl(image)}
                       alt={name}
                       fill
                       className="object-cover"

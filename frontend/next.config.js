@@ -32,15 +32,20 @@ const nextConfig = {
   compress: true,
 
   async rewrites() {
-    const uploadBaseUrl = (
-      process.env.NEXT_PUBLIC_S3_PUBLIC_URL ||
-      process.env.NEXT_PUBLIC_API_URL ||
-      "http://localhost:3001"
+    const s3PublicUrl = (process.env.NEXT_PUBLIC_S3_PUBLIC_URL || "").replace(/\/$/, "");
+    const apiUrl = (
+      process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
     ).replace(/\/$/, "");
+
+    // Mode S3: key di bucket tidak memakai prefix "uploads" → strip "/uploads".
+    // Mode local: file disajikan backend di /uploads/... → pertahankan prefix.
+    const uploadDestination = s3PublicUrl
+      ? `${s3PublicUrl}/:path*`
+      : `${apiUrl}/uploads/:path*`;
 
     return [{
       source: "/uploads/:path*",
-      destination: `${uploadBaseUrl}/:path*`,
+      destination: uploadDestination,
     }];
   },
 

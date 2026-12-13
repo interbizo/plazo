@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Store, CheckCircle, ShoppingBag, Menu, X } from "lucide-react";
 import { StorefrontNavigation } from "./navigation";
 import { useStoreMenus } from "@/hooks/use-store-menus";
+import { resolveImageUrl } from "@/lib/image-url";
 import { HomeButton } from "@/components/shared/home-button";
 import type { Tenant } from "@/types";
 import { useState } from "react";
@@ -34,7 +35,7 @@ export function StorefrontHeader({ store, subdomain }: StorefrontHeaderProps) {
             {store.logo ? (
               <div className="relative">
                 <Image
-                  src={store.logo}
+                  src={resolveImageUrl(store.logo)}
                   alt={store.name}
                   width={48}
                   height={48}

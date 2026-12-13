@@ -7,6 +7,7 @@ import Image from "next/image";
 import { marketplaceApi } from "@/services/marketplace.service";
 import type { Service } from "@/types";
 import { formatPrice } from "@/lib/utils";
+import { resolveImageUrl } from "@/lib/image-url";
 import { Pagination } from "@/components/shared/pagination";
 import { Spinner } from "@/components/ui/spinner";
 import { ArrowLeft } from "lucide-react";
@@ -77,7 +78,7 @@ function ServicesContent() {
                   {s.gallery?.[0] && (
                     <div className="relative w-full h-32 mb-3">
                       <Image
-                        src={s.gallery[0]}
+                        src={resolveImageUrl(s.gallery[0])}
                         alt={s.name}
                         fill
                         className="object-cover"

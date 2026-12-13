@@ -11,6 +11,7 @@ import { trackWhatsappClick } from "@/services/analytics.service";
 import { platformSettingsService } from "@/services/platform-settings.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { formatPrice, formatDate } from "@/lib/utils";
+import { resolveImageUrl } from "@/lib/image-url";
 import { createWhatsAppCheckoutUrl, type WhatsAppCheckoutShippingEstimate } from "@/lib/whatsapp-checkout";
 import { useCurrentPageUrl } from "@/hooks/use-current-page-url";
 import { Button } from "@/components/ui/button";
@@ -341,7 +342,7 @@ export default function StoreProductDetailPage() {
           <div className="relative aspect-square overflow-hidden rounded-xl bg-gray-100">
             {images.length > 0 ? (
               <Image
-                src={images[selectedImage]}
+                src={resolveImageUrl(images[selectedImage])}
                 alt={product.name}
                 fill
                 className="object-cover"
@@ -372,7 +373,7 @@ export default function StoreProductDetailPage() {
                     index === selectedImage ? "border-blue-500" : "border-gray-200"
                   }`}
                 >
-                  <Image src={img} alt="" fill className="object-cover" sizes="64px" />
+                  <Image src={resolveImageUrl(img)} alt="" fill className="object-cover" sizes="64px" />
                 </button>
               ))}
             </div>
@@ -395,7 +396,7 @@ export default function StoreProductDetailPage() {
                 className="flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600"
               >
                 {tenant.logo ? (
-                  <Image src={tenant.logo} alt={tenant.name} width={24} height={24} className="rounded-full" />
+                  <Image src={resolveImageUrl(tenant.logo)} alt={tenant.name} width={24} height={24} className="rounded-full" />
                 ) : (
                   <Store className="h-5 w-5 text-gray-400" />
                 )}
@@ -480,7 +481,7 @@ export default function StoreProductDetailPage() {
               url={currentPageUrl}
               title={product.name}
               description={product.description?.substring(0, 160) || ""}
-              image={product.thumbnail || product.images?.[0] || ""}
+              image={resolveImageUrl(product.thumbnail || product.images?.[0] || "")}
               variant="default"
             />
           </div>

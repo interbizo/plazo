@@ -594,11 +594,11 @@ export default function CreateProductPage() {
               onChange={(value) =>
                 setForm((prev) => ({ ...prev, description: value }))
               }
-              placeholder="Tulis deskripsi produk 800 sampai 1600 kata..."
+              placeholder="Tulis deskripsi produk 10 sampai 1.600 kata..."
               minHeight="400px"
             />
             <p className="mt-1 text-xs text-gray-500">
-              Deskripsi harus berisi 800 sampai 1.600 kata.
+              Deskripsi harus berisi 10 sampai 1.600 kata.
             </p>
           </div>
 

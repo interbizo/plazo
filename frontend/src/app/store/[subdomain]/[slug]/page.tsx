@@ -10,6 +10,7 @@ import { SafeHtml } from "@/components/ui/safe-html";
 import { StorefrontThemeProvider } from "@/components/storefront/theme-provider";
 import { marketplaceApi } from "@/services/marketplace.service";
 import { getStorefrontPath } from "@/lib/domain";
+import { resolveImageUrl } from "@/lib/image-url";
 import type { Tenant } from "@/types";
 
 interface StorePageData {
@@ -87,7 +88,7 @@ export default function StoreCmsPage() {
           <div className="mb-4 flex items-center gap-3">
             {store.logo ? (
               <Image
-                src={store.logo}
+                src={resolveImageUrl(store.logo)}
                 alt={store.name}
                 width={40}
                 height={40}

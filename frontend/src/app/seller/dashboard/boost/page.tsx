@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { sellerApi } from "@/services/seller.service";
 import { getErrorMessage } from "@/lib/api";
 import { formatPrice, formatDate } from "@/lib/utils";
+import { resolveImageUrl } from "@/lib/image-url";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { PageTitle } from "@/components/shared/page-title";
@@ -334,7 +335,7 @@ export default function BoostPage() {
                       <div className="relative flex-shrink-0">
                         {item.thumbnail ? (
                           <Image
-                            src={item.thumbnail}
+                            src={resolveImageUrl(item.thumbnail)}
                             alt={item.name}
                             width={80}
                             height={80}

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Service } from "@/types";
 import { formatPrice } from "@/lib/utils";
+import { resolveImageUrl } from "@/lib/image-url";
 import { getSubdomainLink } from "@/lib/domain";
 import { Star, Briefcase, Store, TrendingUp, Award } from "lucide-react";
 import { WishlistButton } from "@/components/shared/wishlist-button";
@@ -44,7 +45,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
         <div className="relative aspect-video overflow-hidden bg-gray-100">
           {service.thumbnail || service.gallery?.[0] ? (
             <Image
-              src={service.thumbnail || service.gallery[0]}
+              src={resolveImageUrl(service.thumbnail || service.gallery[0])}
               alt={service.name}
               fill
               className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -80,7 +81,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
         <div className="flex items-center gap-2 mb-1.5">
           {tenantInfo?.logo && (
             <Image
-              src={tenantInfo.logo}
+              src={resolveImageUrl(tenantInfo.logo)}
               alt={tenantInfo.name}
               width={20}
               height={20}

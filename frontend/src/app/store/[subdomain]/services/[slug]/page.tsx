@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { ReviewSection } from "@/components/review-section";
 import { getStorefrontPath } from "@/lib/domain";
+import { resolveImageUrl } from "@/lib/image-url";
 import toast from "react-hot-toast";
 
 interface ServiceTenant {
@@ -239,7 +240,7 @@ export default function StoreServiceDetailPage() {
           <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-100">
             {gallery.length > 0 ? (
               <Image
-                src={gallery[selectedImage]}
+                src={resolveImageUrl(gallery[selectedImage])}
                 alt={service.name}
                 fill
                 className="object-cover"
@@ -265,7 +266,7 @@ export default function StoreServiceDetailPage() {
                     index === selectedImage ? "border-blue-500" : "border-gray-200"
                   }`}
                 >
-                  <Image src={img} alt="" fill className="object-cover" sizes="96px" />
+                  <Image src={resolveImageUrl(img)} alt="" fill className="object-cover" sizes="96px" />
                 </button>
               ))}
             </div>
@@ -279,7 +280,7 @@ export default function StoreServiceDetailPage() {
                 className="mt-3 flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600"
               >
                 {tenant.logo ? (
-                  <Image src={tenant.logo} alt={tenant.name} width={24} height={24} className="rounded-full" />
+                  <Image src={resolveImageUrl(tenant.logo)} alt={tenant.name} width={24} height={24} className="rounded-full" />
                 ) : (
                   <Store className="h-5 w-5 text-gray-400" />
                 )}
