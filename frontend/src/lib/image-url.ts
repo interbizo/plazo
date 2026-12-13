@@ -11,7 +11,6 @@
  */
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
-const S3_PUBLIC_URL = process.env.NEXT_PUBLIC_S3_PUBLIC_URL?.replace(/\/$/, "") || "";
 
 export function resolveImageUrl(url: string | null | undefined, fallback?: string): string {
   if (!url) return fallback || "";
@@ -21,14 +20,9 @@ export function resolveImageUrl(url: string | null | undefined, fallback?: strin
     return url;
   }
 
-  // S3 mode: relative path /uploads/... → strip prefix, arahkan ke bucket public URL
-  if (S3_PUBLIC_URL) {
-    if (url.startsWith("/uploads/")) {
-      return `${S3_PUBLIC_URL}/${url.replace(/^\/uploads\//, "")}`;
-    }
-  }
-
-  // Relative path (starts with /uploads/) — prepend API URL
+  // Relative path (/uploads/...) — serve langsung dari backend.
+  // Backend menyajikan file dari storage aktif (local maupun object storage),
+  // sehingga tidak bergantung pada public URL bucket yang mungkin privat.
   if (url.startsWith("/uploads/")) {
     return `${API_URL}${url}`;
   }

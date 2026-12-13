@@ -32,20 +32,16 @@ const nextConfig = {
   compress: true,
 
   async rewrites() {
-    const s3PublicUrl = (process.env.NEXT_PUBLIC_S3_PUBLIC_URL || "").replace(/\/$/, "");
     const apiUrl = (
       process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
     ).replace(/\/$/, "");
 
-    // Mode S3: key di bucket tidak memakai prefix "uploads" → strip "/uploads".
-    // Mode local: file disajikan backend di /uploads/... → pertahankan prefix.
-    const uploadDestination = s3PublicUrl
-      ? `${s3PublicUrl}/:path*`
-      : `${apiUrl}/uploads/:path*`;
-
+    // Semua request /uploads/* diteruskan ke backend, yang menyajikan file
+    // dari storage aktif. Ini menjaga gambar tetap tampil meskipun object
+    // storage (S3) tidak dapat diakses publik.
     return [{
       source: "/uploads/:path*",
-      destination: uploadDestination,
+      destination: `${apiUrl}/uploads/:path*`,
     }];
   },
 
