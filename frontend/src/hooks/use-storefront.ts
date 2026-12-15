@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { marketplaceApi } from "@/services/marketplace.service";
 import type { Tenant, User, SellerProfile, Product, Service, Review } from "@/types";
 
-interface StoreData {
+export interface StoreData {
   store: Tenant & {
     owner?: User & { sellerProfile?: SellerProfile };
     storePages?: Array<{ id: string; slug: string; title: string }>;

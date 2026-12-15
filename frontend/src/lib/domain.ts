@@ -187,27 +187,37 @@ export function getSubdomainLink(subdomain: string): string {
 }
 
 /**
+ * Absolute canonical URL of a store subdomain, used for SEO metadata.
+ * Always points to the real subdomain host so that path-based access
+ * (`plazo.id/store/seller`) and subdomain access (`seller.plazo.id`)
+ * canonicalize to the same indexable URL.
+ */
+export function getStoreCanonicalUrl(subdomain: string): string {
+  return `https://${subdomain}.${BASE_DOMAIN}`;
+}
+
+/**
  * Get a product URL on the seller's store.
- *
- * Now uses subfolder: "/store/seller1/products/laptop-gaming"
+ * Production menautkan langsung ke subdomain toko agar crawlable & sesuai canonical.
  */
 export function getStoreProductUrl(
   subdomain: string,
   slug: string,
 ): string {
-  return `/store/${subdomain}/products/${slug}`;
+  if (isLocalhost()) return `/store/${subdomain}/products/${slug}`;
+  return `https://${subdomain}.${BASE_DOMAIN}/products/${slug}`;
 }
 
 /**
  * Get a service URL on the seller's store.
- *
- * Now uses subfolder: "/store/seller1/services/service-name"
+ * Production menautkan langsung ke subdomain toko agar crawlable & sesuai canonical.
  */
 export function getStoreServiceUrl(
   subdomain: string,
   slug: string,
 ): string {
-  return `/store/${subdomain}/services/${slug}`;
+  if (isLocalhost()) return `/store/${subdomain}/services/${slug}`;
+  return `https://${subdomain}.${BASE_DOMAIN}/services/${slug}`;
 }
 
 export function isCurrentSellerSubdomain(subdomain: string): boolean {

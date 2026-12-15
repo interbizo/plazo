@@ -405,6 +405,12 @@ export class AdminController {
     return this.adminService.getSubscriptionPlanStats();
   }
 
+  @Get("subscriptions/monthly-purchases")
+  @Roles(UserRole.ADMIN)
+  getMonthlySubscriptionPurchases(@Query("months") months?: number) {
+    return this.adminService.getMonthlySubscriptionPurchases(Number(months) || 12);
+  }
+
   // ============ AUDIT LOGS ============
 
   @Get("audit-logs")
@@ -1056,6 +1062,32 @@ export class AdminController {
       return new StreamableFile(buffer);
     } catch (error) {
       console.error('[Admin Controller] Export users error:', error);
+      throw error;
+    }
+  }
+
+  @Get("export/subscription-purchases")
+  @Roles(UserRole.SUPER_ADMIN)
+  @Header('Content-Type', 'application/octet-stream')
+  async exportSubscriptionPurchases(
+    @Query("format") format: "csv" | "excel" = "excel",
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    try {
+      const buffer = await this.adminService.exportSubscriptionPurchasesData(format);
+
+      const timestamp = new Date().toISOString().split('T')[0];
+      const filename = `pembelian-paket-${timestamp}.${format === 'csv' ? 'csv' : 'xlsx'}`;
+
+      res.setHeader('Content-Type', format === 'csv'
+        ? 'text/csv; charset=utf-8'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+
+      return new StreamableFile(buffer);
+    } catch (error) {
+      console.error('[Admin Controller] Export subscription purchases error:', error);
       throw error;
     }
   }

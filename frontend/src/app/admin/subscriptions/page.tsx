@@ -8,6 +8,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
+  BarChart,
+  StatCard,
+} from "@/components/ui/analytics-charts";
+import {
   Layers,
   Settings,
   Users,
@@ -21,6 +25,11 @@ import {
   Zap,
   Plus,
   Trash2,
+  BarChart3,
+  Download,
+  ShoppingCart,
+  Wallet,
+  TrendingUp,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -74,7 +83,23 @@ interface TenantSub {
   owner?: { firstName: string; lastName: string; email: string };
 }
 
-type Tab = "plans" | "tenants";
+interface PurchaseMonth {
+  month: string;
+  label: string;
+  purchases: number;
+  revenue: number;
+  byPlan: Record<string, number>;
+}
+
+interface PurchaseStats {
+  series: PurchaseMonth[];
+  totalPurchases: number;
+  totalRevenue: number;
+  activeSubscribers: number;
+  averageRevenue: number;
+}
+
+type Tab = "plans" | "tenants" | "stats";
 
 const PLAN_ICONS: Record<string, typeof Zap> = {
   FREE: Zap,
@@ -170,6 +195,12 @@ export default function AdminSubscriptionsPage() {
   const [editTenantId, setEditTenantId] = useState<string | null>(null);
   const [editTenantPlan, setEditTenantPlan] = useState("");
 
+  // Purchase analytics (grafik pembelian paket per bulan)
+  const [purchaseStats, setPurchaseStats] = useState<PurchaseStats | null>(null);
+  const [purchaseMonths, setPurchaseMonths] = useState(12);
+  const [loadingPurchases, setLoadingPurchases] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -195,6 +226,24 @@ export default function AdminSubscriptionsPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  const fetchPurchaseStats = useCallback(async () => {
+    setLoadingPurchases(true);
+    try {
+      const { data } = await adminApi.getMonthlySubscriptionPurchases(
+        purchaseMonths,
+      );
+      setPurchaseStats(data);
+    } catch {
+      toast.error("Gagal memuat statistik pembelian paket");
+    } finally {
+      setLoadingPurchases(false);
+    }
+  }, [purchaseMonths]);
+
+  useEffect(() => {
+    fetchPurchaseStats();
+  }, [fetchPurchaseStats]);
 
   // ============ PLAN EDITING ============
 
@@ -391,6 +440,31 @@ export default function AdminSubscriptionsPage() {
     }
   };
 
+  // ============ EXPORT PURCHASES (EXCEL) ============
+
+  const handleExportPurchases = async () => {
+    setExporting(true);
+    try {
+      const response = await adminApi.exportSubscriptionPurchases("excel");
+      const blob = new Blob([response.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `pembelian-paket-${new Date().toISOString().split("T")[0]}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success("Export Excel berhasil diunduh");
+    } catch {
+      toast.error("Gagal export data pembelian paket");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -443,6 +517,17 @@ export default function AdminSubscriptionsPage() {
         >
           <Users className="h-4 w-4 inline mr-1.5" />
           Daftar Tenant ({tenants.length})
+        </button>
+        <button
+          onClick={() => setTab("stats")}
+          className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+            tab === "stats"
+              ? "bg-white text-gray-900 shadow-sm"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+        >
+          <BarChart3 className="h-4 w-4 inline mr-1.5" />
+          Statistik Pembelian
         </button>
       </div>
 
@@ -1166,6 +1251,97 @@ export default function AdminSubscriptionsPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* ============ TAB: STATISTIK PEMBELIAN ============ */}
+      {tab === "stats" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">
+                Grafik Pembelian Paket per Bulan
+              </h2>
+              <p className="text-sm text-gray-500">
+                Berdasarkan pembayaran langganan yang telah disetujui (APPROVED).
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                value={purchaseMonths}
+                onChange={(e) => setPurchaseMonths(Number(e.target.value))}
+                className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+              >
+                <option value={6}>6 Bulan Terakhir</option>
+                <option value={12}>12 Bulan Terakhir</option>
+                <option value={24}>24 Bulan Terakhir</option>
+              </select>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleExportPurchases}
+                isLoading={exporting}
+              >
+                <Download className="h-4 w-4 mr-1" />
+                Export Excel
+              </Button>
+            </div>
+          </div>
+
+          {loadingPurchases ? (
+            <div className="flex items-center justify-center py-16">
+              <Spinner />
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard
+                  label="Total Pembelian"
+                  value={(purchaseStats?.totalPurchases ?? 0).toLocaleString("id-ID")}
+                  icon={ShoppingCart}
+                  hint={`Periode ${purchaseMonths} bulan`}
+                  color="bg-indigo-50 text-indigo-600"
+                />
+                <StatCard
+                  label="Total Pendapatan"
+                  value={formatPrice(purchaseStats?.totalRevenue ?? 0)}
+                  icon={Wallet}
+                  hint="Pembayaran disetujui"
+                  color="bg-emerald-50 text-emerald-600"
+                />
+                <StatCard
+                  label="Pelanggan Aktif"
+                  value={(purchaseStats?.activeSubscribers ?? 0).toLocaleString("id-ID")}
+                  icon={Users}
+                  hint="Langganan aktif saat ini"
+                  color="bg-blue-50 text-blue-600"
+                />
+                <StatCard
+                  label="Rata-rata Nilai"
+                  value={formatPrice(purchaseStats?.averageRevenue ?? 0)}
+                  icon={TrendingUp}
+                  hint="Per pembelian paket"
+                  color="bg-amber-50 text-amber-600"
+                />
+              </div>
+
+              <div className="rounded-2xl border border-gray-200 bg-white p-5">
+                <h3 className="mb-4 text-sm font-semibold text-gray-900">
+                  Jumlah Pembelian per Bulan
+                </h3>
+                <BarChart
+                  data={(purchaseStats?.series || []).map((month) => ({
+                    label: month.label,
+                    value: month.purchases,
+                    sublabel: formatPrice(month.revenue),
+                  }))}
+                  valueFormatter={(value) => `${value} pembelian`}
+                  barClassName="bg-indigo-500"
+                  emptyLabel="Belum ada pembelian paket pada periode ini."
+                />
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

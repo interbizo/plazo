@@ -152,6 +152,12 @@ export interface Tenant {
   canHighlightProducts?: boolean;
   canPriorityListing?: boolean;
   canAnalyticsAdvanced?: boolean;
+  // SEO (dikelola seller/admin via CMS untuk subdomain toko)
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeywords?: string;
+  ogImage?: string;
+  isSeoActive?: boolean;
   createdAt: string;
 }
 

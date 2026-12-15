@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+const BASE_DOMAIN = process.env.NEXT_PUBLIC_BASE_DOMAIN || 'plazo.id';
 const FREE_PLANS = ['FREE'];
 
 /**
@@ -42,7 +43,7 @@ export async function GET(
       return emptyResponse();
     }
 
-    const baseUrl = `https://plazo.id/store/${subdomain}`;
+    const baseUrl = `https://${subdomain}.${BASE_DOMAIN}`;
     const now = new Date().toISOString();
 
     // Get products and services from store data

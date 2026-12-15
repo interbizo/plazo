@@ -230,6 +230,15 @@ export const adminApi = {
     limit?: number;
     plan?: string;
   }) => api.get(`${BASE}/subscriptions`, { params }),
+  getMonthlySubscriptionPurchases: (months?: number) =>
+    api.get(`${BASE}/subscriptions/monthly-purchases`, {
+      params: months ? { months } : {},
+    }),
+  exportSubscriptionPurchases: (format: "csv" | "excel" = "excel") =>
+    api.get(`${BASE}/export/subscription-purchases`, {
+      params: { format },
+      responseType: "blob",
+    }),
   updateSubscription: (tenantId: string, data: Record<string, unknown>) =>
     api.put(`${BASE}/subscriptions/${tenantId}`, data),
 

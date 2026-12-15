@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
 } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { PrismaService } from "../database/prisma.service";
 import {
   CreateCmsPageDto,
@@ -26,7 +27,10 @@ import { PaginationHelper } from "../../common/utils/pagination.helper";
 
 @Injectable()
 export class CmsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private configService: ConfigService,
+  ) {}
 
   // ============ LANDING SECTIONS ============
 
@@ -352,7 +356,7 @@ export class CmsService {
 
   // ============ SITE SETTINGS ============
 
-  async upsertSetting(dto: UpsertSiteSettingDto, adminId: string) {
+  private persistSetting(dto: UpsertSiteSettingDto, adminId: string) {
     return this.prisma.siteSetting.upsert({
       where: { key: dto.key },
       update: {
@@ -371,10 +375,55 @@ export class CmsService {
     });
   }
 
+  /**
+   * Beri tahu frontend (Next.js) untuk membatalkan cache metadata/settings
+   * agar perubahan langsung tampil di View Page Source. Bersifat best-effort:
+   * kegagalan tidak boleh menggagalkan proses simpan.
+   */
+  private async triggerFrontendRevalidation() {
+    const frontendUrl = this.configService.get<string>("FRONTEND_URL");
+    const secret = this.configService.get<string>("REVALIDATE_SECRET");
+
+    if (!frontendUrl || !secret) return;
+
+    const base = frontendUrl.replace(/\/$/, "");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+
+    try {
+      await fetch(`${base}/api/revalidate`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-revalidate-secret": secret,
+        },
+        body: JSON.stringify({
+          secret,
+          tags: ["site-settings", "cms-seo"],
+          paths: ["/"],
+        }),
+        signal: controller.signal,
+      });
+    } catch (error) {
+      console.error("Failed to trigger frontend revalidation:", error);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async upsertSetting(dto: UpsertSiteSettingDto, adminId: string) {
+    const result = await this.persistSetting(dto, adminId);
+    await this.triggerFrontendRevalidation();
+    return result;
+  }
+
   async bulkUpdateSettings(settings: UpsertSiteSettingDto[], adminId: string) {
     const results = [];
     for (const s of settings) {
-      results.push(await this.upsertSetting(s, adminId));
+      results.push(await this.persistSetting(s, adminId));
+    }
+    if (settings.length > 0) {
+      await this.triggerFrontendRevalidation();
     }
     return results;
   }
@@ -394,6 +443,7 @@ export class CmsService {
 
   async deleteSetting(key: string) {
     await this.prisma.siteSetting.delete({ where: { key } });
+    await this.triggerFrontendRevalidation();
     return { message: "Setting deleted" };
   }
 

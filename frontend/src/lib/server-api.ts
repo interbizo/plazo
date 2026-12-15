@@ -248,6 +248,33 @@ export const serverApi = {
       tags: ["storefront"],
     }),
 
+  getStoreProductBySlug: (subdomain: string, slug: string) =>
+    serverFetch<{ product: any }>(
+      `/api/public/store/${subdomain}/products/${slug}`,
+      {
+        revalidate: 60,
+        tags: ["storefront", "store-product"],
+      },
+    ),
+
+  getStoreServiceBySlug: (subdomain: string, slug: string) =>
+    serverFetch<{ service: any }>(
+      `/api/public/store/${subdomain}/services/${slug}`,
+      {
+        revalidate: 60,
+        tags: ["storefront", "store-service"],
+      },
+    ),
+
+  getStorePageBySlug: (subdomain: string, slug: string) =>
+    serverFetch<{ page: any; store: any; seo?: any }>(
+      `/api/public/store/${subdomain}/pages/${slug}`,
+      {
+        revalidate: 60,
+        tags: ["storefront", "store-page"],
+      },
+    ),
+
   // CMS
   getCmsBanners: (position?: string) => {
     const qs = position ? `?position=${position}` : "";

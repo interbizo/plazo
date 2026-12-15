@@ -13,6 +13,59 @@ interface TenantMetadata {
   subdomain: string;
 }
 
+type SiteSettingsMap = Record<string, string>;
+
+const DEFAULT_SITE_KEYWORDS = [
+  "marketplace indonesia",
+  "freelance indonesia",
+  "jual beli online",
+  "jasa online",
+  "toko online",
+  "UMKM digital",
+  "marketplace SaaS",
+];
+
+/**
+ * Fetch site-wide CMS settings (semua group) untuk metadata domain utama.
+ * Disimpan pada cache tag `site-settings` agar alur simpan CMS dapat
+ * membatalkannya on-demand melalui endpoint /api/revalidate.
+ */
+async function fetchSiteSettings(): Promise<SiteSettingsMap> {
+  try {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+    const response = await fetch(`${apiUrl}/api/public/cms/settings`, {
+      next: { revalidate: 300, tags: ["site-settings"] },
+    });
+
+    if (!response.ok) return {};
+
+    const text = await response.text();
+    if (!text || text.trim() === "") return {};
+
+    const data = JSON.parse(text);
+    const items: Array<{ key?: string; value?: string }> = Array.isArray(data)
+      ? data
+      : data?.data || [];
+
+    return items.reduce<SiteSettingsMap>((acc, item) => {
+      if (item?.key) acc[item.key] = item.value ?? "";
+      return acc;
+    }, {});
+  } catch (error) {
+    console.error("Failed to fetch site settings for metadata:", error);
+    return {};
+  }
+}
+
+function parseKeywords(raw?: string): string[] | undefined {
+  if (!raw) return undefined;
+  const keywords = raw
+    .split(",")
+    .map((keyword) => keyword.trim())
+    .filter(Boolean);
+  return keywords.length > 0 ? keywords : undefined;
+}
+
 /**
  * Fetch tenant data from backend for metadata generation
  */
@@ -55,26 +108,32 @@ export async function generateDynamicMetadata(): Promise<Metadata> {
   const host = headersList.get("host") || "";
   const subdomain = getSubdomainFromHostname(host);
 
-  // Main domain - use default metadata with full SEO
+  // Main domain - baca SEO dari CMS site settings (SSR) dengan fallback.
   if (!subdomain) {
+    const settings = await fetchSiteSettings();
+
+    const siteName = settings.site_name?.trim() || "Plazo Marketplace";
+    const title =
+      settings.seo_site_title?.trim() ||
+      "Plazo — Marketplace SaaS Platform Indonesia";
+    const description =
+      settings.seo_site_description?.trim() ||
+      settings.site_description?.trim() ||
+      "Platform marketplace all-in-one untuk produk, jasa, dan freelance Indonesia. Jual beli online, cari freelancer, dan kelola toko digital Anda.";
+    const keywords =
+      parseKeywords(settings.seo_site_keywords) || DEFAULT_SITE_KEYWORDS;
+    const ogImage = settings.seo_og_image?.trim() || undefined;
+    const favicon = settings.site_logo?.trim() || "/favicon.ico";
+
     return {
       title: {
-        default: "Plazo — Marketplace SaaS Platform Indonesia",
-        template: "%s | Plazo Marketplace",
+        default: title,
+        template: `%s | ${siteName}`,
       },
-      description:
-        "Platform marketplace all-in-one untuk produk, jasa, dan freelance Indonesia. Jual beli online, cari freelancer, dan kelola toko digital Anda.",
-      keywords: [
-        "marketplace indonesia",
-        "freelance indonesia",
-        "jual beli online",
-        "jasa online",
-        "toko online",
-        "UMKM digital",
-        "marketplace SaaS",
-      ],
+      description,
+      keywords,
       icons: {
-        icon: "/favicon.ico",
+        icon: favicon,
       },
       metadataBase: new URL(getMainSiteUrl()),
       alternates: {
@@ -83,17 +142,19 @@ export async function generateDynamicMetadata(): Promise<Metadata> {
       openGraph: {
         type: "website",
         locale: "id_ID",
-        siteName: "Plazo Marketplace",
-        title: "Plazo — Marketplace SaaS Platform Indonesia",
-        description:
-          "Platform marketplace all-in-one untuk produk, jasa, dan freelance Indonesia.",
+        siteName,
+        title,
+        description,
         url: "/",
+        ...(ogImage
+          ? { images: [{ url: ogImage, width: 1200, height: 630, alt: siteName }] }
+          : {}),
       },
       twitter: {
         card: "summary_large_image",
-        title: "Plazo — Marketplace SaaS Platform Indonesia",
-        description:
-          "Platform marketplace all-in-one untuk produk, jasa, dan freelance Indonesia.",
+        title,
+        description,
+        ...(ogImage ? { images: [ogImage] } : {}),
       },
       robots: {
         index: true,

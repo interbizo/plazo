@@ -2891,6 +2891,102 @@ export class AdminService {
     };
   }
 
+  // Statistik pembelian paket per bulan (berdasarkan pembayaran berstatus APPROVED)
+  async getMonthlySubscriptionPurchases(months = 12) {
+    const totalMonths = Math.min(Math.max(Number(months) || 12, 1), 24);
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth() - (totalMonths - 1), 1);
+
+    const [payments, activeSubscribers] = await Promise.all([
+      this.prisma.subscriptionPayment.findMany({
+        where: {
+          status: "APPROVED" as any,
+          createdAt: { gte: start },
+        },
+        select: {
+          amount: true,
+          plan: true,
+          createdAt: true,
+        },
+      }),
+      this.prisma.subscription.count({ where: { isActive: true } }),
+    ]);
+
+    // Siapkan bucket per bulan agar bulan tanpa pembelian tetap tampil (nilai 0)
+    const buckets = new Map<
+      string,
+      {
+        month: string;
+        label: string;
+        purchases: number;
+        revenue: number;
+        byPlan: Record<string, number>;
+      }
+    >();
+
+    for (let i = 0; i < totalMonths; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - (totalMonths - 1) + i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      buckets.set(key, {
+        month: key,
+        label: d.toLocaleDateString("id-ID", { month: "short", year: "numeric" }),
+        purchases: 0,
+        revenue: 0,
+        byPlan: {},
+      });
+    }
+
+    for (const payment of payments) {
+      const d = new Date(payment.createdAt);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const bucket = buckets.get(key);
+      if (!bucket) continue;
+      bucket.purchases += 1;
+      bucket.revenue += payment.amount || 0;
+      bucket.byPlan[payment.plan] = (bucket.byPlan[payment.plan] || 0) + 1;
+    }
+
+    const series = Array.from(buckets.values());
+    const totalPurchases = series.reduce((sum, item) => sum + item.purchases, 0);
+    const totalRevenue = series.reduce((sum, item) => sum + item.revenue, 0);
+
+    return {
+      series,
+      totalPurchases,
+      totalRevenue,
+      activeSubscribers,
+      averageRevenue: totalPurchases > 0 ? Math.round(totalRevenue / totalPurchases) : 0,
+    };
+  }
+
+  // Export data pembelian paket langganan (untuk Excel/CSV)
+  async exportSubscriptionPurchasesData(format: "csv" | "excel" = "excel") {
+    const payments = await this.prisma.subscriptionPayment.findMany({
+      where: { status: "APPROVED" as any },
+      include: {
+        tenant: { select: { name: true, subdomain: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const exportData = payments.map((payment) => ({
+      "Payment ID": payment.id,
+      Tanggal: new Date(payment.createdAt).toLocaleDateString("id-ID"),
+      Tenant: payment.tenant?.name || "",
+      Subdomain: payment.tenant?.subdomain || "",
+      Paket: payment.planName || payment.plan,
+      "Kode Plan": payment.plan,
+      "Durasi (hari)": payment.durationDays,
+      "Jumlah (Rp)": payment.amount,
+      Status: payment.status,
+    }));
+
+    if (format === "csv") {
+      return this.generateCSV(exportData);
+    }
+    return this.generateExcel(exportData, "Pembelian Paket");
+  }
+
   // ============ HELPER ============
 
   private async logAction(
@@ -5156,10 +5252,10 @@ export class AdminService {
     }
   }
 
-  private async generateExcel(data: any[]): Promise<Buffer> {
+  private async generateExcel(data: any[], sheetName = 'Users Data'): Promise<Buffer> {
     try {
       const workbook = new ExcelJS.Workbook();
-      const worksheet = workbook.addWorksheet('Users Data');
+      const worksheet = workbook.addWorksheet(sheetName);
 
       // Add headers
       if (data.length > 0) {
