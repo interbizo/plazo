@@ -861,4 +861,115 @@ async getCorrection(q: string): Promise<string | null> {
       return null;
     }
   }
+
+  // ============ ADMIN: STATISTIK & UJI PENCARIAN ============
+
+  // Statistik index untuk dashboard admin Smart Search (DEF-08).
+  async getStats(): Promise<{
+    enabled: boolean;
+    reachable: boolean;
+    host: string | null;
+    version: string | null;
+    databaseSize: number;
+    lastUpdate: string | null;
+    indexes: Array<{ name: string; numberOfDocuments: number; isIndexing: boolean }>;
+  }> {
+    const indexNames = ["products", "services", "articles", "forum-posts", "jobs", "sellers"];
+    const host = process.env.MEILISEARCH_HOST || null;
+    const emptyIndexes = indexNames.map((name) => ({
+      name,
+      numberOfDocuments: 0,
+      isIndexing: false,
+    }));
+
+    if (!this.isEnabled()) {
+      return {
+        enabled: false,
+        reachable: false,
+        host,
+        version: null,
+        databaseSize: 0,
+        lastUpdate: null,
+        indexes: emptyIndexes,
+      };
+    }
+
+    try {
+      const [stats, version] = await Promise.all([
+        this.client!.getStats(),
+        this.client!.getVersion(),
+      ]);
+      const raw = (stats.indexes || {}) as Record<
+        string,
+        { numberOfDocuments?: number; isIndexing?: boolean }
+      >;
+
+      return {
+        enabled: true,
+        reachable: true,
+        host,
+        version: version.pkgVersion || null,
+        databaseSize: stats.databaseSize || 0,
+        lastUpdate: stats.lastUpdate || null,
+        indexes: indexNames.map((name) => ({
+          name,
+          numberOfDocuments: raw[name]?.numberOfDocuments ?? 0,
+          isIndexing: raw[name]?.isIndexing ?? false,
+        })),
+      };
+    } catch (error) {
+      this.logger.error("Gagal mengambil statistik Meilisearch:", error);
+      return {
+        enabled: true,
+        reachable: false,
+        host,
+        version: null,
+        databaseSize: 0,
+        lastUpdate: null,
+        indexes: emptyIndexes,
+      };
+    }
+  }
+
+  // Uji pencarian untuk dashboard admin: hit mentah dari index produk & jasa (DEF-08).
+  async testSearch(
+    q: string,
+    limit = 10,
+  ): Promise<{
+    enabled: boolean;
+    query: string;
+    correction: string | null;
+    products: Array<Record<string, unknown>>;
+    services: Array<Record<string, unknown>>;
+  }> {
+    const query = (q || "").trim();
+    if (!this.isEnabled() || !query) {
+      return {
+        enabled: this.isEnabled(),
+        query,
+        correction: null,
+        products: [],
+        services: [],
+      };
+    }
+
+    const opts = {
+      limit,
+      attributesToRetrieve: ["id", "name", "categoryName", "tenantName", "price", "city"],
+    };
+
+    const [productRes, serviceRes, correction] = await Promise.all([
+      this.productsIndex.search(query, opts),
+      this.servicesIndex.search(query, opts),
+      this.getCorrection(query),
+    ]);
+
+    return {
+      enabled: true,
+      query,
+      correction,
+      products: productRes.hits as Array<Record<string, unknown>>,
+      services: serviceRes.hits as Array<Record<string, unknown>>,
+    };
+  }
 }

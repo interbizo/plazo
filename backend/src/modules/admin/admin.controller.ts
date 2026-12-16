@@ -1037,6 +1037,18 @@ export class AdminController {
     };
   }
 
+  // Statistik index Meilisearch untuk dashboard Smart Search (DEF-08).
+  @Get("search/stats")
+  async getSearchStats() {
+    return this.meilisearch.getStats();
+  }
+
+  // Uji pencarian cepat dari dashboard Smart Search (DEF-08).
+  @Get("search/test")
+  async testSearch(@Query("q") q?: string, @Query("limit") limit?: number) {
+    return this.meilisearch.testSearch(q ?? "", Number(limit) || 10);
+  }
+
   // ============ DATA EXPORT FOR CRM ============
 
   @Get("export/users")

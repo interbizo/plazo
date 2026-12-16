@@ -474,6 +474,11 @@ model Tenant {
   usedPosts             Int              @default(0)
   subscriptionExpiresAt DateTime?
 
+  // Lifecycle langganan otomatis (DEF-06): paket diturunkan ke FREE di H+7 lalu
+  // dijadwalkan soft delete di H+30 sejak tanggal expiry.
+  planDowngradedAt    DateTime? // Saat paket otomatis diturunkan ke FREE
+  deletionScheduledAt DateTime? // Jadwal soft delete otomatis (expiry + 30 hari)
+
   // ============ STATUS ============
   isActive Boolean @default(true)
 
@@ -563,6 +568,7 @@ model Tenant {
   @@index([shippingOriginId])
   @@index([referredBy])
   @@index([name])
+  @@index([deletionScheduledAt])
   @@index([referredBy, deletedAt])
   @@index([referredBy, createdAt])
 }
@@ -761,6 +767,11 @@ model Product {
   isPublished          Boolean @default(true)
   publishToMarketplace Boolean @default(false) // true = visible on main marketplace
 
+  // Listing Lock (DEF-07): produk dikunci otomatis saat paket tenant habis
+  // dan dibuka kembali setelah perpanjangan dikonfirmasi admin.
+  isLocked Boolean   @default(false)
+  lockedAt DateTime?
+
   // Timestamps
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -784,6 +795,7 @@ model Product {
   @@index([isDigital])
   @@index([hasVariants])
   @@index([city])
+  @@index([isLocked])
   @@index([tenantId, isPublished, deletedAt])
   @@index([tenantId, categoryId, isPublished])
 }
@@ -875,6 +887,11 @@ model Service {
   isPublished          Boolean @default(true)
   publishToMarketplace Boolean @default(false) // true = visible on main marketplace
 
+  // Listing Lock (DEF-07): jasa dikunci otomatis saat paket tenant habis
+  // dan dibuka kembali setelah perpanjangan dikonfirmasi admin.
+  isLocked Boolean   @default(false)
+  lockedAt DateTime?
+
   // Packages (Basic/Standard/Premium)
   packages ServicePackage[]
 
@@ -895,6 +912,7 @@ model Service {
   @@index([isBoosted])
   @@index([publishToMarketplace])
   @@index([city])
+  @@index([isLocked])
   @@index([tenantId, isPublished, deletedAt])
 }
 

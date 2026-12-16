@@ -906,6 +906,42 @@ export class NotificationEventsService {
     });
   }
 
+  // DEF-06: notifikasi saat tenant otomatis dinonaktifkan (soft delete) di H+30.
+  async onSubscriptionSoftDeleted(params: {
+    tenantId: string;
+    sellerId: string;
+    sellerName: string;
+    plan: string;
+  }) {
+    const sellerName = params.sellerName || "Seller";
+    const content = {
+      event: "subscription.deleted",
+      title: "Akun Toko Dinonaktifkan",
+      message: `Halo ${sellerName},\n\nMasa tenggang paket ${params.plan} Anda telah berakhir lebih dari 30 hari, sehingga akun toko Anda dinonaktifkan sementara. Data Anda masih tersimpan dan dapat dipulihkan. Hubungi admin untuk perpanjangan dan pemulihan akun.\n\nTerima kasih,\nTim Plazo`,
+    };
+
+    await this.notifyAdminRoles({
+      tenantId: params.tenantId,
+      title: content.title,
+      message: `Toko ${sellerName} otomatis dinonaktifkan (soft delete) setelah 30 hari sejak paket ${params.plan} berakhir.`,
+      type: "subscription",
+      referenceId: params.sellerId,
+      referenceType: "user",
+    });
+
+    await this.notificationEngine.dispatch({
+      tenantId: params.tenantId,
+      userId: params.sellerId,
+      event: content.event,
+      fallbackTitle: content.title,
+      fallbackMessage: content.message,
+      vars: { sellerName, plan: params.plan },
+      channels: [NotificationChannel.IN_APP, NotificationChannel.WHATSAPP],
+      referenceId: params.sellerId,
+      referenceType: "user",
+    });
+  }
+
   async onAffiliateClaimRequested(params: {
     tenantId: string;
     affiliateId: string;

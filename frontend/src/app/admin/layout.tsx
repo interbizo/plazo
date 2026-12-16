@@ -36,6 +36,7 @@ import {
   Newspaper,
   ShieldCheck,
   SlidersHorizontal,
+  Search,
   type LucideIcon,
 } from "lucide-react";
 
@@ -249,6 +250,13 @@ const MENU_SECTIONS: MenuSection[] = [
         label: "Platform Settings",
         icon: SlidersHorizontal,
         desc: "Kelola konfigurasi platform, fitur flag, maintenance & cache",
+        superOnly: true,
+      },
+      {
+        href: "/admin/smart-search",
+        label: "Smart Search",
+        icon: Search,
+        desc: "Statistik index, reindex & uji pencarian Meilisearch",
         superOnly: true,
       },
       {

@@ -29,6 +29,22 @@ export class SubscriptionCronService {
     }
   }
 
+  // Run daily at 3:00 AM untuk soft delete tenant yang sudah melewati H+30 (DEF-06).
+  @Cron("0 3 * * *") // Every day at 03:00
+  async handleScheduledDeletions() {
+    this.logger.log("Running scheduled task: subscription lifecycle soft delete (H+30)");
+    try {
+      const result = await this.subscriptionService.softDeleteExpiredTenants();
+      if (result.deleted > 0) {
+        this.logger.log(
+          `Soft-deleted ${result.deleted} tenants after H+30 grace period`,
+        );
+      }
+    } catch (error) {
+      this.logger.error("Failed to soft delete expired tenants:", error);
+    }
+  }
+
   // Run daily at 9:00 AM untuk reminder H-3, H-1, H, dan H+3; H+7 dikirim saat downgrade.
   @Cron("0 9 * * *") // Every day at 09:00
   async handleExpiryWarnings() {

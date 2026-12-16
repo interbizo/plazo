@@ -412,6 +412,25 @@ export class EmailService {
     });
   }
 
+  // DEF-06: email saat tenant otomatis dinonaktifkan (soft delete) di H+30.
+  async sendSubscriptionAccountDeletedEmail(email: string, firstName: string) {
+    const safeName = escapeHtml(firstName);
+
+    return this.sendEmail({
+      to: email,
+      subject: `Akun Toko Anda Dinonaktifkan Sementara - Plazo`,
+      html: this.wrapTemplate(`
+        <h2 style="color: #333;">Akun Toko Dinonaktifkan Sementara</h2>
+        <p>Halo <strong>${safeName}</strong>,</p>
+        <p>Masa tenggang langganan Anda telah berakhir lebih dari 30 hari, sehingga akun toko Anda <strong>dinonaktifkan sementara</strong>.</p>
+        <p>Tenang, seluruh data toko, produk, dan riwayat Anda masih tersimpan. Akun dapat dipulihkan kembali setelah perpanjangan langganan dikonfirmasi.</p>
+        <a href="${sanitizeUrl(`${this.frontendUrl}/seller/dashboard/subscription`)}" style="display: inline-block; padding: 12px 24px; background: #4F46E5; color: white; text-decoration: none; border-radius: 6px; margin: 16px 0;">
+          Perpanjang &amp; Pulihkan Akun
+        </a>
+      `),
+    });
+  }
+
   // ============ KYC EMAIL ============
 
   async sendKycApprovedEmail(email: string, firstName: string) {

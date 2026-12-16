@@ -478,4 +478,10 @@ export const adminApi = {
     api.post(`${BASE}/database/backups/${filename}/restore`),
   getBackupConfig: () => api.get(`${BASE}/database/backup-config`),
   testDriveConnection: () => api.post(`${BASE}/database/backup-config/test-drive`),
+
+  // ============ SMART SEARCH (Meilisearch) ============
+  getSearchStats: () => api.get(`${BASE}/search/stats`),
+  reindexSearch: () => api.post(`${BASE}/search/reindex`),
+  testSearch: (q: string, limit?: number) =>
+    api.get(`${BASE}/search/test`, { params: { q, limit } }),
 };

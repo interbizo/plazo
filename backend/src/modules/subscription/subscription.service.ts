@@ -11,6 +11,7 @@ import { NotificationEventsService } from "@modules/notifications/notification-e
 import { EmailService } from "@modules/email/email.service";
 import { cleanUpdateData } from "@common/utils/prisma.helper";
 import {
+  Prisma,
   SubscriptionPlan,
   SellerTier,
   AffiliateType,
@@ -580,6 +581,64 @@ export class SubscriptionService implements OnModuleInit {
   // CRON: Check Expired Subscriptions
   // ============================================
 
+  // ============================================
+  // DEF-07: Listing Lock helpers
+  // ============================================
+
+  // Kunci semua listing aktif milik tenant saat paket habis.
+  // Listing yang memang belum dipublikasikan tidak disentuh agar saat unlock
+  // tidak ikut terpublikasi otomatis.
+  private async lockTenantListings(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    lockedAt: Date,
+  ) {
+    await tx.product.updateMany({
+      where: { tenantId, deletedAt: null, isPublished: true },
+      data: {
+        isPublished: false,
+        publishToMarketplace: false,
+        isLocked: true,
+        lockedAt,
+      },
+    });
+    await tx.service.updateMany({
+      where: { tenantId, deletedAt: null, isPublished: true },
+      data: {
+        isPublished: false,
+        publishToMarketplace: false,
+        isLocked: true,
+        lockedAt,
+      },
+    });
+  }
+
+  // Buka kembali listing yang terkunci setelah perpanjangan disetujui admin.
+  private async unlockTenantListings(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    canPublishToMarketplace: boolean,
+  ) {
+    await tx.product.updateMany({
+      where: { tenantId, isLocked: true },
+      data: {
+        isPublished: true,
+        publishToMarketplace: canPublishToMarketplace,
+        isLocked: false,
+        lockedAt: null,
+      },
+    });
+    await tx.service.updateMany({
+      where: { tenantId, isLocked: true },
+      data: {
+        isPublished: true,
+        publishToMarketplace: canPublishToMarketplace,
+        isLocked: false,
+        lockedAt: null,
+      },
+    });
+  }
+
   async checkExpiredSubscriptions() {
     // Downgrade ke FREE baru terjadi setelah masa tenggang H+7 terlewati, bukan di hari H.
     const graceCutoff = new Date();
@@ -593,7 +652,7 @@ export class SubscriptionService implements OnModuleInit {
       },
       include: {
         subscription: true,
-        owner: { select: { firstName: true, lastName: true } },
+        owner: { select: { firstName: true, lastName: true, email: true } },
       },
     });
 
@@ -603,8 +662,15 @@ export class SubscriptionService implements OnModuleInit {
     const freePostsLimit = freeConfig?.postsLimit ?? 10;
 
     for (const tenant of expiredTenants) {
-      await this.prisma.$transaction([
-        this.prisma.tenant.update({
+      const now = new Date();
+      // Soft delete dijadwalkan otomatis H+30 sejak tanggal expiry asli (DEF-06).
+      const expiryBase = tenant.subscriptionExpiresAt ?? now;
+      const deletionScheduledAt = new Date(
+        expiryBase.getTime() + 30 * 24 * 60 * 60 * 1000,
+      );
+
+      await this.prisma.$transaction(async (tx) => {
+        await tx.tenant.update({
           where: { id: tenant.id },
           data: {
             subscriptionPlan: "FREE",
@@ -615,15 +681,16 @@ export class SubscriptionService implements OnModuleInit {
             isFeatured: false,
             canHighlightProducts: false,
             canPriorityListing: false,
-
             canAnalyticsAdvanced: false,
+            planDowngradedAt: now,
+            deletionScheduledAt,
           },
-        }),
-        this.prisma.subscription.update({
+        });
+        await tx.subscription.update({
           where: { tenantId: tenant.id },
           data: { isActive: false, plan: "FREE" },
-        }),
-        this.prisma.subscriptionHistory.create({
+        });
+        await tx.subscriptionHistory.create({
           data: {
             tenantId: tenant.id,
             fromPlan: tenant.subscriptionPlan,
@@ -634,8 +701,10 @@ export class SubscriptionService implements OnModuleInit {
             reason: "expiry",
             changedBy: "system",
           },
-        }),
-      ]);
+        });
+        // DEF-07: produk & jasa otomatis berstatus LOCKED saat paket habis.
+        await this.lockTenantListings(tx, tenant.id, now);
+      });
 
       // Notifikasi ke seller via engine bahwa masa tenggang berakhir dan paket kembali ke FREE.
       const sellerName = `${tenant.owner?.firstName || ""} ${tenant.owner?.lastName || ""}`.trim();
@@ -646,9 +715,86 @@ export class SubscriptionService implements OnModuleInit {
         plan: tenant.subscriptionPlan,
         daysOffset: 7,
       });
+
+      // Email pemberitahuan bahwa langganan berakhir (DEF-06).
+      if (tenant.owner?.email) {
+        this.emailService
+          .sendSubscriptionExpiredEmail(
+            tenant.owner.email,
+            tenant.owner.firstName || "Seller",
+            tenant.subscriptionPlan,
+          )
+          .catch(() => {});
+      }
     }
 
     return { expired: expiredTenants.length };
+  }
+
+  // DEF-06: soft delete otomatis tenant yang sudah melewati jadwal H+30.
+  // Data tetap tersimpan dan dapat dipulihkan admin melalui perpanjangan.
+  async softDeleteExpiredTenants() {
+    const now = new Date();
+
+    const dueTenants = await this.prisma.tenant.findMany({
+      where: {
+        deletedAt: null,
+        deletionScheduledAt: { not: null, lte: now },
+      },
+      include: {
+        owner: { select: { firstName: true, lastName: true, email: true } },
+      },
+    });
+
+    for (const tenant of dueTenants) {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.tenant.update({
+          where: { id: tenant.id },
+          data: {
+            deletedAt: now,
+            isActive: false,
+            deletionScheduledAt: null,
+          },
+        });
+        await tx.product.updateMany({
+          where: { tenantId: tenant.id, deletedAt: null },
+          data: {
+            isPublished: false,
+            publishToMarketplace: false,
+            isLocked: true,
+            lockedAt: now,
+          },
+        });
+        await tx.service.updateMany({
+          where: { tenantId: tenant.id, deletedAt: null },
+          data: {
+            isPublished: false,
+            publishToMarketplace: false,
+            isLocked: true,
+            lockedAt: now,
+          },
+        });
+      });
+
+      const sellerName = `${tenant.owner?.firstName || ""} ${tenant.owner?.lastName || ""}`.trim();
+      await this.notificationEvents.onSubscriptionSoftDeleted({
+        tenantId: tenant.id,
+        sellerId: tenant.ownerId,
+        sellerName: sellerName || "Seller",
+        plan: tenant.subscriptionPlan,
+      });
+
+      if (tenant.owner?.email) {
+        this.emailService
+          .sendSubscriptionAccountDeletedEmail(
+            tenant.owner.email,
+            tenant.owner.firstName || "Seller",
+          )
+          .catch(() => {});
+      }
+    }
+
+    return { deleted: dueTenants.length };
   }
 
   async getSubscriptionHistory(userId: string) {
@@ -1736,8 +1882,21 @@ export class SubscriptionService implements OnModuleInit {
             canHighlightProducts: planConfig?.canHighlightProducts ?? false,
             canPriorityListing: planConfig?.canPriorityListing ?? false,
             canAnalyticsAdvanced: planConfig?.canAdvancedAnalytics ?? false,
+            // Perpanjangan membatalkan jadwal downgrade/soft delete otomatis (DEF-06)
+            // dan memulihkan tenant yang sempat dinonaktifkan karena expired.
+            planDowngradedAt: null,
+            deletionScheduledAt: null,
+            deletedAt: null,
+            isActive: true,
           },
         });
+
+        // DEF-07: buka kembali produk & jasa yang terkunci karena paket sempat habis.
+        await this.unlockTenantListings(
+          tx,
+          payment.tenantId,
+          planConfig?.canPublishToMarketplace ?? false,
+        );
 
         // Create subscription history record
         await tx.subscriptionHistory.create({
