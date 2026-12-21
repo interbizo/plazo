@@ -13,6 +13,11 @@ import {
   reverseGeocode,
   type GeoCoords,
 } from "@/lib/geolocation";
+import {
+  buildMapsUrl,
+  findDestinationByKeywords,
+} from "@/lib/shipping-location";
+import { getUserLocation, saveUserLocation } from "@/lib/user-location";
 
 export type ShippingEstimateStatus =
   | "idle"
@@ -22,7 +27,7 @@ export type ShippingEstimateStatus =
   | "done"
   | "error";
 
-export type ShippingEstimateSource = "gps" | "profile" | "manual" | null;
+export type ShippingEstimateSource = "gps" | "saved" | "profile" | "manual" | null;
 
 export interface UseShippingEstimateOptions {
   /** ID produk yang diestimasi ongkirnya. Wajib agar estimasi dapat dihitung. */
@@ -45,6 +50,7 @@ export class ShippingEstimateError extends Error {
 function toCheckoutEstimate(
   data: ProductShippingEstimate,
   destinationLabel: string,
+  mapsUrl?: string,
 ): WhatsAppCheckoutShippingEstimate {
   return {
     courierName: data.cheapest.courierName,
@@ -54,15 +60,16 @@ function toCheckoutEstimate(
     etd: data.cheapest.etd,
     destinationLabel,
     weightGram: data.weightGram,
+    mapsUrl,
   };
 }
 
 /**
  * Hook estimasi ongkir otomatis via GPS.
  *
- * Alur deteksi: GPS -> reverse geocoding -> lookup `destinationId` RajaOngkir
- * -> hitung ongkir. Menyediakan helper terpisah untuk fallback alamat profil
- * maupun pemilihan kecamatan manual.
+ * Alur deteksi: lokasi tersimpan (hasil prompt login) -> GPS -> reverse
+ * geocoding -> lookup `destinationId` RajaOngkir -> hitung ongkir. Menyediakan
+ * helper terpisah untuk fallback alamat profil maupun pemilihan kecamatan manual.
  */
 export function useShippingEstimate({
   productId,
@@ -81,6 +88,7 @@ export function useShippingEstimate({
     async (
       destinationId: number,
       destinationLabel: string,
+      mapsUrl?: string,
     ): Promise<WhatsAppCheckoutShippingEstimate> => {
       if (!productId) {
         throw new ShippingEstimateError("NO_PRODUCT", "Produk tidak diketahui.");
@@ -93,7 +101,7 @@ export function useShippingEstimate({
           destinationId,
           quantity,
         });
-        const result = toCheckoutEstimate(data.data, destinationLabel);
+        const result = toCheckoutEstimate(data.data, destinationLabel, mapsUrl);
         setEstimate(result);
         setStatus("done");
         setError(null);
@@ -122,7 +130,7 @@ export function useShippingEstimate({
     [runEstimate],
   );
 
-  /** Estimasi via ID destinasi dari alamat profil user (fallback lapis kedua). */
+  /** Estimasi via ID destinasi dari alamat profil user (fallback lapis ketiga). */
   const estimateViaProfile = useCallback(
     async (destinationId: number, destinationLabel: string) => {
       setSource("profile");
@@ -137,15 +145,29 @@ export function useShippingEstimate({
   );
 
   /**
-   * Deteksi via GPS: ambil posisi -> reverse geocoding -> cari destinasi
-   * RajaOngkir -> hitung ongkir. Melempar `GeolocationError` bila izin ditolak
-   * atau lokasi tidak terdeteksi, dan `ShippingEstimateError` bila tujuan tidak
-   * ditemukan.
+   * Deteksi lokasi: pakai lokasi tersimpan lebih dulu (diisi saat prompt
+   * setelah login), lalu GPS bila belum ada. Kemudian reverse geocoding ->
+   * cari destinasi RajaOngkir -> hitung ongkir.
    */
   const estimateViaGps = useCallback(async (): Promise<WhatsAppCheckoutShippingEstimate> => {
     setError(null);
     setErrorCode(null);
 
+    // Lapis 0: pakai lokasi tersimpan agar tidak meminta GPS berulang.
+    const saved = getUserLocation();
+    if (saved?.destinationId) {
+      const savedCoords = { latitude: saved.latitude, longitude: saved.longitude };
+      setCoords(savedCoords);
+      setDestination({ id: saved.destinationId, label: saved.destinationLabel ?? "" });
+      setSource("saved");
+      return runEstimate(
+        saved.destinationId,
+        saved.destinationLabel ?? "",
+        saved.mapsUrl ?? buildMapsUrl(savedCoords),
+      );
+    }
+
+    // Lapis 1: ambil posisi via GPS (dipicu interaksi user).
     let userCoords: GeoCoords;
     try {
       setStatus("locating");
@@ -166,11 +188,19 @@ export function useShippingEstimate({
       throw geoError;
     }
 
+    // Lapis 1b: reverse geocoding -> lookup destinasi RajaOngkir.
     let resolved: { destinationId: number; label: string };
     try {
       setStatus("resolving");
       const geo = await reverseGeocode(userCoords);
-      resolved = await resolveDestinationId(geo.keywordCandidates, geo.label);
+      const found = await findDestinationByKeywords(geo.keywordCandidates);
+      if (!found?.id) {
+        throw new GeolocationError(
+          "POSITION_UNAVAILABLE",
+          "Wilayah lokasi Anda belum terdaftar pada layanan ongkir.",
+        );
+      }
+      resolved = { destinationId: found.id, label: found.label || geo.label };
     } catch (err) {
       setStatus("error");
       if (err instanceof GeolocationError) {
@@ -186,9 +216,20 @@ export function useShippingEstimate({
       );
     }
 
+    const mapsUrl = buildMapsUrl(userCoords);
     setDestination({ id: resolved.destinationId, label: resolved.label });
     setSource("gps");
-    return runEstimate(resolved.destinationId, resolved.label);
+
+    // Simpan hasil deteksi agar halaman lain sesi ini tidak meminta GPS ulang.
+    saveUserLocation({
+      latitude: userCoords.latitude,
+      longitude: userCoords.longitude,
+      destinationId: resolved.destinationId,
+      destinationLabel: resolved.label,
+      mapsUrl,
+    });
+
+    return runEstimate(resolved.destinationId, resolved.label, mapsUrl);
   }, [runEstimate]);
 
   const reset = useCallback(() => {
@@ -215,31 +256,4 @@ export function useShippingEstimate({
     estimateFromDestination,
     reset,
   };
-}
-
-/**
- * Cari `destinationId` RajaOngkir dari kandidat kata kunci hasil reverse
- * geocoding. Mencoba kandidat satu per satu hingga ada yang cocok.
- */
-async function resolveDestinationId(
-  keywordCandidates: string[],
-  fallbackLabel: string,
-): Promise<{ destinationId: number; label: string }> {
-  for (const keyword of keywordCandidates) {
-    if (!keyword || keyword.length < 3) continue;
-    try {
-      const { data } = await shippingApi.searchDestinations(keyword, 10);
-      const first = data.data?.[0];
-      if (first?.id) {
-        return { destinationId: first.id, label: first.label || fallbackLabel };
-      }
-    } catch {
-      // Abaikan kandidat ini, coba kandidat berikutnya.
-    }
-  }
-
-  throw new ShippingEstimateError(
-    "DESTINATION_NOT_FOUND",
-    "Tujuan ongkir tidak ditemukan dari lokasi GPS.",
-  );
 }

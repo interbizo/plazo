@@ -6,6 +6,8 @@ export interface WhatsAppCheckoutShippingEstimate {
   etd?: string;
   destinationLabel?: string;
   weightGram?: number;
+  /** Link Google Maps lokasi pembeli (opsional). */
+  mapsUrl?: string;
 }
 
 export interface WhatsAppCheckoutTemplate {
@@ -53,6 +55,7 @@ export const AUTO_TEXT_PLACEHOLDERS: AutoTextPlaceholder[] = [
   { key: "opsi", label: "Varian/Paket", sample: "Varian: Merah" },
   { key: "alamat", label: "Alamat pembeli", sample: "Jl. Merdeka No. 1, Jakarta" },
   { key: "tujuan", label: "Tujuan ongkir", sample: "Jakarta" },
+  { key: "peta", label: "Link peta lokasi", sample: "https://www.google.com/maps?q=-6.2,106.8" },
   { key: "ongkir", label: "Ongkos kirim", sample: "Rp 20.000" },
   { key: "etd", label: "Estimasi tiba", sample: "2 hari" },
   { key: "total", label: "Total estimasi", sample: "Rp 520.000" },
@@ -64,12 +67,14 @@ const REQUIRED_PLACEHOLDER_KEYS = ["nama", "jenis", "produk", "harga", "link"];
 
 /** Template bawaan bila admin belum mengatur auto text. */
 export const DEFAULT_WHATSAPP_AUTO_TEXT = [
-  "Halo, saya {nama} ingin menanyakan {jenis} berikut:",
+  "Halo, saya {nama} ingin {jenis}: {produk}",
   "",
-  "{jenis}: {produk}",
   "Harga: {harga}",
-  "Opsi: {opsi}",
   "Jumlah: {jumlah}",
+  "Opsi: {opsi}",
+  "Lokasi saya di: {tujuan}",
+  "Peta lokasi: {peta}",
+  "Estimasi ongkir: {ongkir}",
   "Link: {link}",
 ].join("\n");
 
@@ -155,6 +160,7 @@ export function createWhatsAppCheckoutUrl(template: WhatsAppCheckoutTemplate) {
           : "",
       alamat: template.buyerAddress?.trim() || "",
       tujuan: template.shippingEstimate?.destinationLabel || "",
+      peta: template.shippingEstimate?.mapsUrl || "",
       ongkir: template.shippingEstimate ? formatCheckoutPrice(shippingCost) : "",
       etd: template.shippingEstimate?.etd
         ? formatShippingEtd(template.shippingEstimate.etd)
@@ -179,6 +185,9 @@ export function createWhatsAppCheckoutUrl(template: WhatsAppCheckoutTemplate) {
       template.buyerAddress?.trim() ? `Alamat: ${template.buyerAddress.trim()}` : null,
       template.shippingEstimate?.destinationLabel
         ? `Tujuan ongkir: ${template.shippingEstimate.destinationLabel}`
+        : null,
+      template.shippingEstimate?.mapsUrl
+        ? `Peta lokasi: ${template.shippingEstimate.mapsUrl}`
         : null,
       template.shippingEstimate
         ? `Ongkir: ${formatCheckoutPrice(shippingCost)}`

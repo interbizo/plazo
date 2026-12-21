@@ -500,9 +500,14 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
           </div>
 
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <Button variant="outline" size="lg" onClick={handleContactSeller} className="w-full">
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={canShowWhatsapp ? openWhatsAppCheckout : handleContactSeller}
+              className="w-full"
+            >
               <MessageCircle className="mr-2 h-4 w-4" />
-              Hubungi Penjual
+              {canShowWhatsapp ? "Chat di WhatsApp" : "Hubungi Penjual"}
             </Button>
             {canShowWhatsapp && (
               <Button
