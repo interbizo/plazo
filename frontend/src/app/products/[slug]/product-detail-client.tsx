@@ -6,17 +6,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { marketplaceApi } from "@/services/marketplace.service";
 import { chatApi } from "@/services/chat.service";
-import { shippingApi } from "@/services/shipping.service";
+import type { ShippingDestination } from "@/services/shipping.service";
 import { trackWhatsappClick } from "@/services/analytics.service";
 import { platformSettingsService } from "@/services/platform-settings.service";
 import { getSubdomainLink, getSubdomainUrl } from "@/lib/domain";
 import { resolveImageUrl } from "@/lib/image-url";
 import { createWhatsAppCheckoutUrl, type WhatsAppCheckoutShippingEstimate } from "@/lib/whatsapp-checkout";
 import { useCurrentPageUrl } from "@/hooks/use-current-page-url";
+import { useShippingEstimate } from "@/hooks/use-shipping-estimate";
 import { useAuthStore } from "@/stores/auth.store";
 import { formatPrice, formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
+import { ShippingDestinationSelect } from "@/components/ui/shipping-destination-select";
 import { SafeHtml } from "@/components/ui/safe-html";
 import { HomeButton } from "@/components/shared/home-button";
 import { ShareButton } from "@/components/shared/share-button";
@@ -136,9 +137,12 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const [shippingEstimate, setShippingEstimate] =
     useState<WhatsAppCheckoutShippingEstimate | null>(null);
   const [isShippingLoading, setIsShippingLoading] = useState(false);
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [showManualShipping, setShowManualShipping] = useState(false);
+  const [shippingNotice, setShippingNotice] = useState<string | null>(null);
   const [autoTextTemplate, setAutoTextTemplate] = useState<string | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+
+  const gpsShipping = useShippingEstimate({ productId: product.id, quantity });
 
   // Track view (fire-and-forget, non-blocking). Runs once per product on mount.
   useEffect(() => {
@@ -229,58 +233,20 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const buyerShippingDestinationLabel =
     user?.shippingDestinationLabel || [user?.city, user?.province, user?.postalCode].filter(Boolean).join(", ");
   const needsShippingEstimate = !product.isDigital && product.productType !== "DIGITAL";
-  const hasBuyerAddress = Boolean(buyerAddress || user?.shippingDestinationId);
+  const profileDestinationId = Number(user?.shippingDestinationId);
+  const hasProfileDestination =
+    Number.isFinite(profileDestinationId) && profileDestinationId > 0;
   const whatsappDisabledLabel = !isAuthenticated
     ? "Login untuk checkout"
     : isShippingLoading
-      ? "Menghitung ongkir"
+      ? "Mendeteksi lokasi & ongkir"
       : "Checkout via WhatsApp";
-  const openWhatsAppCheckout = async () => {
-    if (!product || !tenant?.contactWhatsapp) return;
 
-    if (!isAuthenticated) {
-      router.push(`/login?returnUrl=/products/${slug}`);
-      return;
-    }
-
-    if (needsShippingEstimate && !hasBuyerAddress) {
-      setIsProfileModalOpen(true);
-      return;
-    }
-
-    let estimate = shippingEstimate;
-    if (needsShippingEstimate) {
-      const numericDestinationId = Number(user?.shippingDestinationId);
-      const destinationId =
-        Number.isFinite(numericDestinationId) && numericDestinationId > 0
-          ? numericDestinationId
-          : undefined;
-
-      setIsShippingLoading(true);
-      try {
-        const { data } = await shippingApi.estimateProduct({
-          productId: product.id,
-          destinationId,
-          quantity,
-        });
-        estimate = {
-          courierName: data.data.cheapest.courierName,
-          courierCode: data.data.cheapest.courierCode,
-          service: data.data.cheapest.service,
-          cost: data.data.cheapest.cost,
-          etd: data.data.cheapest.etd,
-          destinationLabel: buyerShippingDestinationLabel,
-          weightGram: data.data.weightGram,
-        };
-        setShippingEstimate(estimate);
-      } catch {
-        toast.error("Gagal menghitung ongkir");
-        return;
-      } finally {
-        setIsShippingLoading(false);
-      }
-    }
-
+  const launchWhatsApp = (
+    estimate: WhatsAppCheckoutShippingEstimate | null,
+    note?: string | null,
+  ) => {
+    if (!tenant?.contactWhatsapp) return;
     trackWhatsappClick("product", product.id);
     window.open(
       createWhatsAppCheckoutUrl({
@@ -295,11 +261,84 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         optionValue: selectedVariantLabel || undefined,
         itemUrl: currentPageUrl,
         shippingEstimate: estimate,
+        note,
         autoTextTemplate,
       }),
       "_blank",
       "noreferrer",
     );
+  };
+
+  const handleManualDestination = async (destination: ShippingDestination) => {
+    setIsShippingLoading(true);
+    try {
+      const estimate = await gpsShipping.estimateFromDestination(destination);
+      setShippingEstimate(estimate);
+      setShowManualShipping(false);
+      setShippingNotice(null);
+      launchWhatsApp(estimate);
+    } catch {
+      toast.error("Gagal menghitung ongkir untuk lokasi ini");
+    } finally {
+      setIsShippingLoading(false);
+    }
+  };
+
+  const openWhatsAppCheckout = async () => {
+    if (!product || !tenant?.contactWhatsapp) return;
+
+    if (!isAuthenticated) {
+      router.push(`/login?returnUrl=/products/${slug}`);
+      return;
+    }
+
+    // Produk digital tidak memerlukan estimasi ongkir.
+    if (!needsShippingEstimate) {
+      launchWhatsApp(null);
+      return;
+    }
+
+    // Pakai estimasi yang sudah dihitung (mis. dari pemilihan kecamatan manual).
+    if (shippingEstimate) {
+      launchWhatsApp(shippingEstimate);
+      return;
+    }
+
+    setIsShippingLoading(true);
+    setShippingNotice(null);
+
+    let resolvedEstimate: WhatsAppCheckoutShippingEstimate | null = null;
+
+    // Lapis 1: deteksi lokasi via GPS (dipicu klik user).
+    try {
+      resolvedEstimate = await gpsShipping.estimateViaGps();
+    } catch {
+      // Lapis 2: fallback ke alamat profil yang tersimpan.
+      if (hasProfileDestination) {
+        try {
+          resolvedEstimate = await gpsShipping.estimateViaProfile(
+            profileDestinationId,
+            buyerShippingDestinationLabel,
+          );
+        } catch {
+          resolvedEstimate = null;
+        }
+      }
+    }
+
+    setIsShippingLoading(false);
+
+    if (resolvedEstimate) {
+      setShippingEstimate(resolvedEstimate);
+      launchWhatsApp(resolvedEstimate);
+      return;
+    }
+
+    // Lapis 3: minta user memilih kecamatan manual tanpa memblokir order.
+    setShippingNotice(
+      "Lokasi GPS tidak diizinkan atau tidak terdeteksi. Pilih kecamatan tujuan di bawah untuk menghitung estimasi ongkir, atau lanjut ke WhatsApp untuk konfirmasi ke penjual.",
+    );
+    setShowManualShipping(true);
   };
 
   return (
@@ -478,24 +517,33 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             )}
           </div>
 
-          <Modal
-            isOpen={isProfileModalOpen}
-            onClose={() => setIsProfileModalOpen(false)}
-            title="Alamat pengiriman belum lengkap"
-            size="sm"
-          >
-            <p className="mb-6 text-sm text-gray-600">
-              Lengkapi alamat di profil terlebih dahulu agar estimasi ongkir dapat dihitung.
-            </p>
-            <div className="flex justify-end gap-3">
-              <Button variant="outline" onClick={() => setIsProfileModalOpen(false)}>
-                Nanti
-              </Button>
-              <Link href="/dashboard/profile">
-                <Button onClick={() => setIsProfileModalOpen(false)}>Ke Profil</Button>
-              </Link>
+          {showManualShipping && needsShippingEstimate && (
+            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
+              <p className="text-sm text-amber-800">
+                {shippingNotice ??
+                  "Tentukan lokasi tujuan untuk menghitung estimasi ongkir."}
+              </p>
+              <div className="mt-3">
+                <ShippingDestinationSelect
+                  disabled={isShippingLoading}
+                  onSelect={handleManualDestination}
+                  placeholder="Cari kecamatan/kota tujuan..."
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  launchWhatsApp(
+                    null,
+                    "Lokasi GPS tidak diizinkan, mohon konfirmasi kecamatan tujuan ke penjual.",
+                  )
+                }
+                className="mt-3 text-xs font-medium text-amber-700 underline hover:text-amber-900"
+              >
+                Lanjut ke WhatsApp tanpa ongkir
+              </button>
             </div>
-          </Modal>
+          )}
 
           {/* Share Button */}
           <div className="mt-3">

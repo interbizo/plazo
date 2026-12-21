@@ -20,6 +20,8 @@ export interface WhatsAppCheckoutTemplate {
   optionValue?: string | null;
   quantity?: number;
   shippingEstimate?: WhatsAppCheckoutShippingEstimate | null;
+  /** Catatan tambahan yang ditempel di akhir pesan (mis. peringatan GPS/ongkir). */
+  note?: string | null;
   /** Template "auto text" yang dapat diubah admin (lihat AUTO_TEXT_PLACEHOLDERS). */
   autoTextTemplate?: string | null;
 }
@@ -189,6 +191,11 @@ export function createWhatsAppCheckoutUrl(template: WhatsAppCheckoutTemplate) {
     ].filter(Boolean);
 
     message = ["Halo, saya ingin checkout.", "", ...details].join("\n");
+  }
+
+  const note = template.note?.trim();
+  if (note) {
+    message = `${message}\n\n${note}`;
   }
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
 import { LocationSelect } from "@/components/ui/location-select";
+import { ShippingDestinationSelect } from "@/components/ui/shipping-destination-select";
 import {
   Store,
   ExternalLink,
@@ -489,8 +490,6 @@ export default function SellerStoreSettingsPage() {
         city: "",
         districtId: "",
         district: "",
-        shippingOriginId: "",
-        shippingOriginLabel: "",
       }));
     },
     [],
@@ -503,8 +502,6 @@ export default function SellerStoreSettingsPage() {
         city: cityName,
         districtId: "",
         district: "",
-        shippingOriginId: "",
-        shippingOriginLabel: "",
       }));
     },
     [],
@@ -515,8 +512,6 @@ export default function SellerStoreSettingsPage() {
         ...prev,
         districtId: _districtId,
         district: districtName,
-        shippingOriginId: "",
-        shippingOriginLabel: "",
       }));
     },
     [],
@@ -555,7 +550,7 @@ export default function SellerStoreSettingsPage() {
     setIsSaving(true);
     try {
       if (form.city && form.province && !form.shippingOriginId) {
-        toast.error("Pilih kecamatan dan kelurahan asal terlebih dahulu");
+        toast.error("Pilih lokasi asal pengiriman (ongkir) terlebih dahulu");
         return;
       }
 
@@ -688,27 +683,35 @@ export default function SellerStoreSettingsPage() {
             provinceValue={form.province}
             cityValue={form.city}
             districtValue={form.districtId || form.district}
-            villageValue={form.shippingOriginId}
             onProvinceChange={handleProvinceChange}
             onCityChange={handleCityChange}
             onDistrictChange={handleDistrictChange}
-            onVillageChange={(villageId, villageName) => {
-              setForm((prev) => ({
-                ...prev,
-                shippingOriginId: villageId,
-                shippingOriginLabel: [
-                  villageName,
-                  prev.district,
-                  prev.city,
-                  prev.province,
-                ]
-                  .filter(Boolean)
-                  .join(", "),
-              }));
-            }}
             showDistrict
-            showVillage
           />
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Lokasi Asal Pengiriman (Ongkir)
+            </label>
+            <ShippingDestinationSelect
+              value={
+                form.shippingOriginId && Number.isFinite(Number(form.shippingOriginId))
+                  ? Number(form.shippingOriginId)
+                  : null
+              }
+              selectedLabel={form.shippingOriginLabel}
+              onSelect={(destination) =>
+                setForm((prev) => ({
+                  ...prev,
+                  shippingOriginId: String(destination.id),
+                  shippingOriginLabel: destination.label,
+                }))
+              }
+              placeholder="Cari kecamatan/kota asal pengiriman..."
+            />
+            <p className="mt-1 text-xs text-gray-500">
+              Dipakai untuk menghitung estimasi ongkir paket dari toko Anda.
+            </p>
+          </div>
           <div>
             <label
               htmlFor="shipping-courier"
