@@ -36,11 +36,30 @@ export class ChatService {
         lines.push(`💰 Harga: ${formatPrice(dto.price)}`);
       }
 
-      if (dto.quantity && dto.quantity > 1) {
+      if (dto.quantity && dto.quantity > 0) {
         lines.push(`🔢 Jumlah: ${dto.quantity}`);
         if (dto.price != null) {
           lines.push(`💵 Total: ${formatPrice(dto.price * dto.quantity)}`);
         }
+      }
+
+      // Estimasi ongkir (dikirim dari halaman detail produk).
+      lines.push(
+        `📍 Tujuan pengiriman: ${dto.destinationLabel || "belum dipilih"}`,
+      );
+      if (dto.shippingCost != null) {
+        const courierLabel = [dto.shippingCourier, dto.shippingService]
+          .filter(Boolean)
+          .join(" ");
+        lines.push(
+          `🚚 Estimasi ongkir${courierLabel ? ` (${courierLabel})` : ""}: ${formatPrice(dto.shippingCost)}`,
+        );
+        if (dto.shippingEtd) {
+          lines.push(`⏱️ Estimasi tiba: ${dto.shippingEtd}`);
+        }
+      }
+      if (dto.shippingMapsUrl) {
+        lines.push(`🗺️ Lokasi: ${dto.shippingMapsUrl}`);
       }
 
       lines.push(``);

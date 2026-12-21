@@ -21,6 +21,13 @@ export const chatApi = {
     packageTitle?: string;
     packagePrice?: number;
     packageDescription?: string;
+    // Estimasi ongkir (dilampirkan pada pesan konteks produk)
+    destinationLabel?: string;
+    shippingCourier?: string;
+    shippingService?: string;
+    shippingCost?: number;
+    shippingEtd?: string;
+    shippingMapsUrl?: string;
   }) => api.post("/api/chat/open", data),
   sendMessage: (data: {
     roomId: string;

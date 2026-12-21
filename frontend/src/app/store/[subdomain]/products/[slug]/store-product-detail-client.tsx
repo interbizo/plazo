@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { marketplaceApi } from "@/services/marketplace.service";
-import type { ShippingDestination } from "@/services/shipping.service";
+import { chatApi } from "@/services/chat.service";
 import { trackWhatsappClick } from "@/services/analytics.service";
 import { platformSettingsService } from "@/services/platform-settings.service";
 import { useAuthStore } from "@/stores/auth.store";
@@ -18,7 +18,7 @@ import {
 import { useCurrentPageUrl } from "@/hooks/use-current-page-url";
 import { useShippingEstimate } from "@/hooks/use-shipping-estimate";
 import { Button } from "@/components/ui/button";
-import { ShippingDestinationSelect } from "@/components/ui/shipping-destination-select";
+import { ShippingEstimateCard } from "@/components/shared/shipping-estimate-card";
 import { SafeHtml } from "@/components/ui/safe-html";
 import { ShareButton } from "@/components/shared/share-button";
 import { WishlistButton } from "@/components/shared/wishlist-button";
@@ -31,6 +31,7 @@ import {
   ShoppingBag,
   CheckCircle,
   Phone,
+  MessageSquare,
 } from "lucide-react";
 import { ReviewSection } from "@/components/review-section";
 import { getStorefrontPath } from "@/lib/domain";
@@ -120,14 +121,15 @@ export default function StoreProductDetailClient({
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
     null,
   );
-  const [shippingEstimate, setShippingEstimate] =
-    useState<WhatsAppCheckoutShippingEstimate | null>(null);
-  const [isShippingLoading, setIsShippingLoading] = useState(false);
-  const [showManualShipping, setShowManualShipping] = useState(false);
-  const [shippingNotice, setShippingNotice] = useState<string | null>(null);
   const [autoTextTemplate, setAutoTextTemplate] = useState<string | null>(null);
 
-  const gpsShipping = useShippingEstimate({ productId: product.id, quantity });
+  const needsShippingEstimate =
+    !product.isDigital && product.productType !== "DIGITAL";
+  const gpsShipping = useShippingEstimate({
+    productId: product.id,
+    quantity,
+    autoDetect: needsShippingEstimate,
+  });
 
   const storeName = product.tenant?.name || subdomain;
 
@@ -164,14 +166,12 @@ export default function StoreProductDetailClient({
   const buyerShippingDestinationLabel =
     user?.shippingDestinationLabel ||
     [user?.city, user?.province, user?.postalCode].filter(Boolean).join(", ");
-  const needsShippingEstimate =
-    !product.isDigital && product.productType !== "DIGITAL";
   const profileDestinationId = Number(user?.shippingDestinationId);
   const hasProfileDestination =
     Number.isFinite(profileDestinationId) && profileDestinationId > 0;
   const whatsappDisabledLabel = !isAuthenticated
     ? "Login untuk checkout"
-    : isShippingLoading
+    : gpsShipping.isLoading
       ? "Mendeteksi lokasi & ongkir"
       : "Checkout via WhatsApp";
 
@@ -202,24 +202,36 @@ export default function StoreProductDetailClient({
     );
   };
 
-  const handleManualDestination = async (destination: ShippingDestination) => {
-    setIsShippingLoading(true);
-    try {
-      const estimate = await gpsShipping.estimateFromDestination(destination);
-      setShippingEstimate(estimate);
-      setShowManualShipping(false);
-      setShippingNotice(null);
-      launchWhatsApp(estimate);
-    } catch (err) {
-      toast.error(
-        err instanceof Error && err.message
-          ? err.message
-          : "Gagal menghitung ongkir untuk lokasi ini",
-      );
-    } finally {
-      setIsShippingLoading(false);
-    }
+  const scrollToShippingCard = () => {
+    if (typeof document === "undefined") return;
+    document
+      .getElementById("shipping-estimate-card")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
+
+  /**
+   * Hitung estimasi ongkir: pakai hasil yang sudah ada, lalu deteksi GPS,
+   * lalu fallback alamat profil. Mengembalikan `null` bila semuanya gagal.
+   */
+  const resolveShippingEstimate =
+    async (): Promise<WhatsAppCheckoutShippingEstimate | null> => {
+      if (gpsShipping.estimate) return gpsShipping.estimate;
+      try {
+        return await gpsShipping.estimateViaGps();
+      } catch {
+        if (hasProfileDestination) {
+          try {
+            return await gpsShipping.estimateViaProfile(
+              profileDestinationId,
+              buyerShippingDestinationLabel,
+            );
+          } catch {
+            return null;
+          }
+        }
+        return null;
+      }
+    };
 
   const openWhatsAppCheckout = async () => {
     if (!product || !tenant?.contactWhatsapp) return;
@@ -239,47 +251,79 @@ export default function StoreProductDetailClient({
       return;
     }
 
-    // Pakai estimasi yang sudah dihitung (mis. dari pemilihan kecamatan manual).
-    if (shippingEstimate) {
-      launchWhatsApp(shippingEstimate);
+    const estimate = await resolveShippingEstimate();
+    if (estimate) {
+      launchWhatsApp(estimate);
       return;
     }
 
-    setIsShippingLoading(true);
-    setShippingNotice(null);
+    // Lokasi belum bisa dipastikan: arahkan ke kartu estimasi + lanjut dengan catatan.
+    toast.error(
+      "Pilih kecamatan tujuan di kartu Estimasi Ongkir untuk menghitung tarif, lalu coba lagi.",
+    );
+    scrollToShippingCard();
+    launchWhatsApp(
+      null,
+      "Lokasi tujuan belum dipilih, mohon konfirmasi ongkir ke penjual.",
+    );
+  };
 
-    let resolvedEstimate: WhatsAppCheckoutShippingEstimate | null = null;
+  const openInternalChat = async () => {
+    if (!tenant?.id || !tenant.owner?.id) {
+      toast.error("Data toko belum lengkap");
+      return;
+    }
 
-    // Lapis 1: deteksi lokasi via GPS (dipicu klik user).
-    try {
-      resolvedEstimate = await gpsShipping.estimateViaGps();
-    } catch {
-      // Lapis 2: fallback ke alamat profil yang tersimpan.
-      if (hasProfileDestination) {
-        try {
-          resolvedEstimate = await gpsShipping.estimateViaProfile(
-            profileDestinationId,
-            buyerShippingDestinationLabel,
-          );
-        } catch {
-          resolvedEstimate = null;
-        }
+    if (!isAuthenticated) {
+      router.push(
+        `/login?returnUrl=${encodeURIComponent(
+          getStorefrontPath(subdomain, `/products/${slug}`),
+        )}`,
+      );
+      return;
+    }
+
+    if (user?.id === tenant.owner.id) {
+      toast.error("Anda tidak bisa menghubungi toko sendiri");
+      return;
+    }
+
+    // Lampirkan estimasi ongkir yang sama dengan alur WhatsApp.
+    let estimate: WhatsAppCheckoutShippingEstimate | null = null;
+    if (needsShippingEstimate) {
+      estimate = await resolveShippingEstimate();
+      if (!estimate) {
+        toast.error(
+          "Pilih kecamatan tujuan di kartu Estimasi Ongkir agar ongkir ikut terkirim.",
+        );
+        scrollToShippingCard();
       }
     }
 
-    setIsShippingLoading(false);
-
-    if (resolvedEstimate) {
-      setShippingEstimate(resolvedEstimate);
-      launchWhatsApp(resolvedEstimate);
-      return;
+    try {
+      const { data } = await chatApi.openRoom({
+        tenantId: tenant.id,
+        targetUserId: tenant.owner.id,
+        productId: product.id,
+        itemTitle: product.name,
+        variantName: selectedVariantLabel || undefined,
+        quantity,
+        price: selectedPrice,
+        destinationLabel: estimate?.destinationLabel,
+        shippingCourier: estimate?.courierName,
+        shippingService: estimate?.service,
+        shippingCost: estimate?.cost,
+        shippingEtd: estimate?.etd,
+        shippingMapsUrl: estimate?.mapsUrl,
+      });
+      const roomId = data?.room?.id;
+      if (!roomId) throw new Error("Room tidak ditemukan");
+      router.push(
+        `${user?.role === "SELLER" ? "/seller/dashboard/chat" : "/dashboard/chat"}?room=${roomId}`,
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal membuka chat");
     }
-
-    // Lapis 3: minta user memilih kecamatan manual tanpa memblokir order.
-    setShippingNotice(
-      "Lokasi GPS tidak diizinkan atau tidak terdeteksi. Pilih kecamatan tujuan di bawah untuk menghitung estimasi ongkir, atau lanjut ke WhatsApp untuk konfirmasi ke penjual.",
-    );
-    setShowManualShipping(true);
   };
 
   return (
@@ -432,7 +476,7 @@ export default function StoreProductDetailClient({
               <Button
                 size="lg"
                 onClick={openWhatsAppCheckout}
-                disabled={isShippingLoading}
+                disabled={gpsShipping.isLoading}
                 className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-300 disabled:text-gray-600"
               >
                 <Phone className="mr-2 h-4 w-4" />
@@ -441,32 +485,11 @@ export default function StoreProductDetailClient({
             </div>
           )}
 
-          {showManualShipping && needsShippingEstimate && (
-            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
-              <p className="text-sm text-amber-800">
-                {shippingNotice ??
-                  "Tentukan lokasi tujuan untuk menghitung estimasi ongkir."}
-              </p>
-              <div className="mt-3">
-                <ShippingDestinationSelect
-                  disabled={isShippingLoading}
-                  onSelect={handleManualDestination}
-                  placeholder="Cari kecamatan/kota tujuan..."
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  launchWhatsApp(
-                    null,
-                    "Lokasi GPS tidak diizinkan, mohon konfirmasi kecamatan tujuan ke penjual.",
-                  )
-                }
-                className="mt-3 text-xs font-medium text-amber-700 underline hover:text-amber-900"
-              >
-                Lanjut ke WhatsApp tanpa ongkir
-              </button>
-            </div>
+          {needsShippingEstimate && (
+            <ShippingEstimateCard
+              shipping={gpsShipping}
+              disabled={gpsShipping.isLoading}
+            />
           )}
 
           {/* Share Button */}
@@ -593,6 +616,20 @@ export default function StoreProductDetailClient({
                   : ""}
                 {` Jumlah minat: ${quantity}.`}
               </div>
+
+              {/* Chat ke Sistem - Buat/lanjutkan room internal dengan estimasi ongkir */}
+              {tenant?.id && tenant.owner?.id && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void openInternalChat();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  Chat ke Penjual
+                </button>
+              )}
             </div>
           )}
 

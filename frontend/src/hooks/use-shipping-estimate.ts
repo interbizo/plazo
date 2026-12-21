@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import {
   shippingApi,
@@ -35,6 +35,11 @@ export interface UseShippingEstimateOptions {
   productId?: string;
   /** Jumlah produk (memengaruhi berat total). */
   quantity?: number;
+  /**
+   * Jalankan deteksi otomatis saat komponen dipasang. Memakai lokasi tersimpan
+   * (hasil prompt login) atau GPS bila izin sudah diberikan sebelumnya.
+   */
+  autoDetect?: boolean;
 }
 
 /** Error API/shipping dengan kode yang dapat dibedakan oleh pemanggil. */
@@ -90,6 +95,7 @@ function extractApiMessage(data: unknown): string | undefined {
 export function useShippingEstimate({
   productId,
   quantity = 1,
+  autoDetect = false,
 }: UseShippingEstimateOptions) {
   const [status, setStatus] = useState<ShippingEstimateStatus>("idle");
   const [estimate, setEstimate] =
@@ -267,6 +273,34 @@ export function useShippingEstimate({
 
     return runEstimate(resolved.destinationId, resolved.label, mapsUrl);
   }, [runEstimate]);
+
+  // Deteksi otomatis saat halaman dibuka. Memakai lokasi tersimpan bila ada,
+  // atau GPS hanya bila izin sudah diberikan (agar tidak memicu prompt berulang).
+  const autoRanRef = useRef(false);
+  useEffect(() => {
+    if (!autoDetect || autoRanRef.current) return;
+    autoRanRef.current = true;
+
+    void (async () => {
+      const saved = getUserLocation();
+      if (!saved?.destinationId) {
+        try {
+          const permission = await navigator.permissions?.query({
+            name: "geolocation" as PermissionName,
+          });
+          if (permission?.state !== "granted") return;
+        } catch {
+          return;
+        }
+      }
+      try {
+        await estimateViaGps();
+      } catch {
+        // Error sudah tercermin pada state hook (status/error).
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoDetect]);
 
   const reset = useCallback(() => {
     setStatus("idle");

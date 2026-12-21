@@ -79,4 +79,29 @@ export class OpenChatRoomDto {
   @IsOptional()
   @IsString()
   packageDescription?: string;
+
+  // Estimasi ongkir (dilampirkan pada pesan konteks produk)
+  @IsOptional()
+  @IsString()
+  destinationLabel?: string;
+
+  @IsOptional()
+  @IsString()
+  shippingCourier?: string;
+
+  @IsOptional()
+  @IsString()
+  shippingService?: string;
+
+  @IsOptional()
+  @IsNumber()
+  shippingCost?: number;
+
+  @IsOptional()
+  @IsString()
+  shippingEtd?: string;
+
+  @IsOptional()
+  @IsString()
+  shippingMapsUrl?: string;
 }
