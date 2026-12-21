@@ -57,13 +57,45 @@ async function fetchSiteSettings(): Promise<SiteSettingsMap> {
   }
 }
 
-function parseKeywords(raw?: string): string[] | undefined {
+export function parseKeywords(raw?: string): string[] | undefined {
   if (!raw) return undefined;
   const keywords = raw
     .split(",")
     .map((keyword) => keyword.trim())
     .filter(Boolean);
   return keywords.length > 0 ? keywords : undefined;
+}
+
+/** Template default judul produk bila SEO Global belum diatur Super Admin. */
+export const DEFAULT_PRODUCT_TITLE_TEMPLATE =
+  "{{productName}} - {{storeName}} | Plazo";
+
+/** Ganti placeholder {{nama}} pada template SEO dengan nilai terkait. */
+export function applySeoTitleTemplate(
+  template: string,
+  vars: Record<string, string>,
+): string {
+  return template
+    .replace(/\{\{\s*(\w+)\s*\}\}/g, (_match, key: string) => vars[key] ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Konfigurasi SEO produk (template judul + keyword global) dari CMS Site
+ * Settings Super Admin. Dipakai sebagai fallback ketika produk/toko tidak
+ * punya metaTitle/seoKeywords tersendiri.
+ */
+export async function getProductSeoFallback(): Promise<{
+  titleTemplate: string;
+  keywords: string[];
+}> {
+  const settings = await fetchSiteSettings();
+  return {
+    titleTemplate:
+      settings.seo_product_title_template?.trim() || DEFAULT_PRODUCT_TITLE_TEMPLATE,
+    keywords: parseKeywords(settings.seo_product_keywords) || [],
+  };
 }
 
 /**

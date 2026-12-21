@@ -56,6 +56,8 @@ export const AUTO_TEXT_PLACEHOLDERS: AutoTextPlaceholder[] = [
   { key: "alamat", label: "Alamat pembeli", sample: "Jl. Merdeka No. 1, Jakarta" },
   { key: "tujuan", label: "Tujuan ongkir", sample: "Jakarta" },
   { key: "peta", label: "Link peta lokasi", sample: "https://www.google.com/maps?q=-6.2,106.8" },
+  { key: "kurir", label: "Ekspedisi & layanan", sample: "JNE REG" },
+  { key: "berat", label: "Berat total", sample: "1 kg" },
   { key: "ongkir", label: "Ongkos kirim", sample: "Rp 20.000" },
   { key: "etd", label: "Estimasi tiba", sample: "2 hari" },
   { key: "total", label: "Total estimasi", sample: "Rp 520.000" },
@@ -74,6 +76,8 @@ export const DEFAULT_WHATSAPP_AUTO_TEXT = [
   "Opsi: {opsi}",
   "Lokasi saya di: {tujuan}",
   "Peta lokasi: {peta}",
+  "Ekspedisi: {kurir}",
+  "Berat: {berat}",
   "Estimasi ongkir: {ongkir}",
   "Link: {link}",
 ].join("\n");
@@ -132,6 +136,18 @@ function formatShippingEtd(etd?: string) {
   return /\b(day|hari)\b/i.test(value) ? value : `${value} hari`;
 }
 
+function formatShippingWeight(gram?: number) {
+  if (!gram || gram <= 0) return "";
+  if (gram < 1000) return `${gram} g`;
+  const kg = gram / 1000;
+  return `${Number.isInteger(kg) ? kg : kg.toFixed(2)} kg`;
+}
+
+function formatCourierLabel(shipping?: WhatsAppCheckoutShippingEstimate | null) {
+  if (!shipping) return "";
+  return [shipping.courierName, shipping.service].filter(Boolean).join(" ");
+}
+
 export function createWhatsAppCheckoutUrl(template: WhatsAppCheckoutTemplate) {
   const phone = normalizeWhatsAppNumber(template.phoneNumber);
   if (!phone) return "";
@@ -161,6 +177,8 @@ export function createWhatsAppCheckoutUrl(template: WhatsAppCheckoutTemplate) {
       alamat: template.buyerAddress?.trim() || "",
       tujuan: template.shippingEstimate?.destinationLabel || "",
       peta: template.shippingEstimate?.mapsUrl || "",
+      kurir: formatCourierLabel(template.shippingEstimate),
+      berat: formatShippingWeight(template.shippingEstimate?.weightGram),
       ongkir: template.shippingEstimate ? formatCheckoutPrice(shippingCost) : "",
       etd: template.shippingEstimate?.etd
         ? formatShippingEtd(template.shippingEstimate.etd)
@@ -188,6 +206,12 @@ export function createWhatsAppCheckoutUrl(template: WhatsAppCheckoutTemplate) {
         : null,
       template.shippingEstimate?.mapsUrl
         ? `Peta lokasi: ${template.shippingEstimate.mapsUrl}`
+        : null,
+      formatCourierLabel(template.shippingEstimate)
+        ? `Ekspedisi: ${formatCourierLabel(template.shippingEstimate)}`
+        : null,
+      formatShippingWeight(template.shippingEstimate?.weightGram)
+        ? `Berat: ${formatShippingWeight(template.shippingEstimate?.weightGram)}`
         : null,
       template.shippingEstimate
         ? `Ongkir: ${formatCheckoutPrice(shippingCost)}`

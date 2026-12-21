@@ -57,9 +57,13 @@ export default function CreateProductPage() {
     metaTitle: "",
     metaDescription: "",
     metaKeywords: "",
+    seoKeywords: [] as string[],
     isPublished: true,
     publishToMarketplace: true,
   });
+
+  // Input sementara untuk chip "Target Keyword / Long-Tail SEO".
+  const [seoKeywordInput, setSeoKeywordInput] = useState("");
 
   // Auto-save draft to localStorage (survives page refresh)
   const draftKey = "plazo_draft_seller-product-create";
@@ -293,6 +297,7 @@ export default function CreateProductPage() {
         metaTitle: form.metaTitle.trim() || undefined,
         metaDescription: form.metaDescription.trim() || undefined,
         metaKeywords: form.metaKeywords,
+        seoKeywords: form.seoKeywords,
         isPublished: form.isPublished,
         publishToMarketplace: true, // Always publish to marketplace
 
@@ -410,6 +415,24 @@ export default function CreateProductPage() {
     setForm((f) => ({
       ...f,
       metaKeywords: [...current, keyword].join(", "),
+    }));
+  };
+
+  // Chip input Target Keyword / Long-Tail SEO (maks 10).
+  const MAX_SEO_KEYWORDS = 10;
+  const addSeoKeyword = (raw: string) => {
+    const keyword = raw.trim();
+    if (!keyword || keyword.length > 80) return;
+    if (form.seoKeywords.length >= MAX_SEO_KEYWORDS) return;
+    if (form.seoKeywords.some((k) => k.toLowerCase() === keyword.toLowerCase()))
+      return;
+    setForm((f) => ({ ...f, seoKeywords: [...f.seoKeywords, keyword] }));
+  };
+
+  const removeSeoKeyword = (keyword: string) => {
+    setForm((f) => ({
+      ...f,
+      seoKeywords: f.seoKeywords.filter((k) => k !== keyword),
     }));
   };
 
@@ -711,13 +734,18 @@ export default function CreateProductPage() {
 
         <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
           <h2 className="text-sm font-semibold text-gray-900">SEO</h2>
-          <Input
-            label="Meta Title"
-            value={form.metaTitle}
-            maxLength={60}
-            onChange={(e) => setForm({ ...form, metaTitle: e.target.value })}
-            placeholder="Jika dikosongkan, diambil dari nama produk"
-          />
+          <div>
+            <Input
+              label="SEO Title"
+              value={form.metaTitle}
+              maxLength={70}
+              onChange={(e) => setForm({ ...form, metaTitle: e.target.value })}
+              placeholder="Jika dikosongkan, diambil dari nama produk"
+            />
+            <p className="mt-1 text-right text-xs text-gray-400">
+              {form.metaTitle.length}/70
+            </p>
+          </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Meta Description
@@ -730,7 +758,77 @@ export default function CreateProductPage() {
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
               placeholder="Jika dikosongkan, diambil dari deskripsi produk"
             />
+            <p className="mt-1 text-right text-xs text-gray-400">
+              {form.metaDescription.length}/160
+            </p>
           </div>
+
+          {/* Target Keyword / Long-Tail SEO (chip input) */}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Target Keyword / Long-Tail SEO
+            </label>
+            <div className="flex flex-wrap gap-2 rounded-lg border border-gray-300 p-2 focus-within:border-blue-500">
+              {form.seoKeywords.map((kw) => (
+                <span
+                  key={kw}
+                  className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700"
+                >
+                  {kw}
+                  <button
+                    type="button"
+                    onClick={() => removeSeoKeyword(kw)}
+                    className="text-blue-500 hover:text-blue-800"
+                    aria-label={`Hapus ${kw}`}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              <input
+                value={seoKeywordInput}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (/[,\n]$/.test(value)) {
+                    addSeoKeyword(value.replace(/[,\n]/g, ""));
+                    setSeoKeywordInput("");
+                  } else {
+                    setSeoKeywordInput(value);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addSeoKeyword(seoKeywordInput);
+                    setSeoKeywordInput("");
+                  } else if (
+                    e.key === "Backspace" &&
+                    !seoKeywordInput &&
+                    form.seoKeywords.length
+                  ) {
+                    removeSeoKeyword(form.seoKeywords[form.seoKeywords.length - 1]);
+                  }
+                }}
+                onBlur={() => {
+                  if (seoKeywordInput.trim()) {
+                    addSeoKeyword(seoKeywordInput);
+                    setSeoKeywordInput("");
+                  }
+                }}
+                disabled={form.seoKeywords.length >= MAX_SEO_KEYWORDS}
+                placeholder={
+                  form.seoKeywords.length >= MAX_SEO_KEYWORDS
+                    ? "Maksimal 10 keyword"
+                    : "Ketik frasa lalu Enter / koma"
+                }
+                className="min-w-[10rem] flex-1 border-0 bg-transparent px-1 py-0.5 text-sm outline-none disabled:cursor-not-allowed"
+              />
+            </div>
+            <p className="mt-1 text-xs text-gray-400">
+              {form.seoKeywords.length}/{MAX_SEO_KEYWORDS} keyword
+            </p>
+          </div>
+
           <div>
             <Input
               label="Meta Keywords"

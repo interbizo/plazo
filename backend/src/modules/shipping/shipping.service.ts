@@ -116,7 +116,13 @@ export class ShippingService {
 
     const quantity = Math.max(1, dto.quantity || 1);
     const defaultWeight = Number(process.env.RAJAONGKIR_DEFAULT_WEIGHT_GRAM) || 1000;
-    const weightGram = Math.max(1, Math.ceil((product.weightGram || defaultWeight) * quantity));
+    // Berat satuan dalam GRAM. Bila produk tidak punya data berat, pakai
+    // default (1 kg). Berat TIDAK digandakan — hanya dikalikan jumlah beli.
+    const unitWeightGram =
+      product.weightGram && product.weightGram > 0
+        ? product.weightGram
+        : defaultWeight;
+    const weightGram = Math.max(1, Math.ceil(unitWeightGram * quantity));
 
     // Fallback aman saat layanan ongkir eksternal belum dikonfigurasi:
     // sediakan opsi "Kurir Toko" agar checkout tidak gagal (400/500).
@@ -134,7 +140,11 @@ export class ShippingService {
       );
     }
 
-    const courier = this.normalizeCourier(product.tenant.shippingCourierCode || undefined);
+    // Prioritas kurir: parameter dari frontend -> kode kurir tenant -> daftar
+    // default ekspedisi populer. Mendukung multi-ekspedisi dipisah ":".
+    const courier = this.normalizeCourier(
+      dto.courier || product.tenant.shippingCourierCode || undefined,
+    );
 
     const params = new URLSearchParams();
     params.set("origin", String(origin.id));
@@ -143,8 +153,15 @@ export class ShippingService {
     params.set("courier", courier);
     params.set("price", "lowest");
 
+    // Log debug sementara agar nilai persis yang dikirim ke RajaOngkir terlihat.
+    this.logger.debug(
+      `RajaOngkir estimate -> origin=${origin.id} destination=${dto.destinationId} weight=${weightGram} courier=${courier}`,
+    );
+
     const payload = await this.postRajaongkir("/calculate/domestic-cost", params);
     const rows: RajaongkirCostRow[] = Array.isArray(payload?.data) ? payload.data : [];
+    // Parsing SEMUA layanan (REG, YES, EZ, SIUNT, GOKIL, dll.) lalu urutkan
+    // dari harga termurah ke termahal sebelum dikirim ke frontend.
     const options = rows
       .map((row) => this.normalizeCost(row))
       .filter((row): row is ShippingOption => Boolean(row))
@@ -260,10 +277,12 @@ export class ShippingService {
       .trim();
   }
   private normalizeCourier(courier?: string) {
+    // Default: daftar ekspedisi populer (multi-ekspedisi). Dapat dioverride
+    // lewat env RAJAONGKIR_DEFAULT_COURIERS atau parameter dari frontend.
     const fallback =
+      process.env.RAJAONGKIR_DEFAULT_COURIERS ||
       process.env.RAJAONGKIR_DEFAULT_COURIER ||
-      process.env.RAJAONGKIR_DEFAULT_COURIERS?.split(":")[0] ||
-      "jne";
+      "jne:jnt:sicepat:anteraja:pos:tiki";
     const value = courier?.trim() || fallback;
     return value
       .split(":")

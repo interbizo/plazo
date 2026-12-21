@@ -22,7 +22,7 @@ export default async function RootLayout({
 
   return (
     <html lang="id" className="h-full" data-scroll-behavior="smooth">
-      <body className="min-h-full flex flex-col bg-white text-gray-900">
+      <body className="min-h-full flex flex-col bg-white text-gray-900 overflow-x-clip">
         <AnalyticsScripts />
         <GoogleAnalytics />
         <ClientLayout settings={{}} isStorefrontHost={isStorefrontHost}>

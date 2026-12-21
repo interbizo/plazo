@@ -754,6 +754,7 @@ model Product {
   metaTitle       String?
   metaDescription String?
   metaKeywords    String?
+  seoKeywords     String[] @default([])
 
   // Boost & Ranking
   isBoosted    Boolean   @default(false)

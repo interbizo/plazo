@@ -85,6 +85,7 @@ export class ProductsService {
       metaTitle: createProductDto.metaTitle,
       metaDescription: createProductDto.metaDescription,
       metaKeywords: createProductDto.metaKeywords,
+      seoKeywords: createProductDto.seoKeywords || [],
       isPublished: createProductDto.isPublished ?? true,
       publishToMarketplace,
       productType: createProductDto.productType || 'PHYSICAL',

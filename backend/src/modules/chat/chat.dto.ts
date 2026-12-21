@@ -95,6 +95,10 @@ export class OpenChatRoomDto {
 
   @IsOptional()
   @IsNumber()
+  shippingWeight?: number;
+
+  @IsOptional()
+  @IsNumber()
   shippingCost?: number;
 
   @IsOptional()

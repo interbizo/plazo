@@ -19,6 +19,17 @@ const PROCESSING_TEXT: Record<string, string> = {
   calculating: "Menghitung ongkir...",
 };
 
+function optionKey(option: { courierCode: string; service: string }) {
+  return `${option.courierCode}|${option.service}`;
+}
+
+function formatWeight(gram?: number) {
+  if (!gram || gram <= 0) return "";
+  if (gram < 1000) return `${gram} g`;
+  const kg = gram / 1000;
+  return `${Number.isInteger(kg) ? kg : kg.toFixed(2)} kg`;
+}
+
 /**
  * Kartu estimasi ongkir untuk halaman detail produk.
  *
@@ -30,7 +41,8 @@ export function ShippingEstimateCard({
   shipping,
   disabled = false,
 }: ShippingEstimateCardProps) {
-  const { status, estimate, destination, error, isLoading } = shipping;
+  const { status, estimate, options, selectedOption, destination, error, isLoading } =
+    shipping;
   const isBusy = isLoading || disabled;
 
   const courierLabel = estimate
@@ -76,10 +88,39 @@ export function ShippingEstimateCard({
               <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
               {estimate.destinationLabel || destination?.label || "Lokasi terpilih"}
             </p>
-            <div className="mt-1 flex items-baseline justify-between gap-2 pl-6">
+
+            {options.length > 1 && (
+              <div className="mt-2 pl-6">
+                <label className="mb-1 block text-xs text-emerald-700">
+                  Pilih ekspedisi &amp; layanan
+                </label>
+                <select
+                  value={selectedOption ? optionKey(selectedOption) : ""}
+                  onChange={(event) => {
+                    const found = options.find(
+                      (opt) => optionKey(opt) === event.target.value,
+                    );
+                    if (found) shipping.selectOption(found);
+                  }}
+                  disabled={isBusy}
+                  className="w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:border-emerald-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {options.map((opt) => (
+                    <option key={optionKey(opt)} value={optionKey(opt)}>
+                      {`${opt.courierName} ${opt.service} · ${formatPrice(opt.cost)}${
+                        opt.etd ? ` · ${opt.etd}` : ""
+                      }`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="mt-2 flex items-baseline justify-between gap-2 pl-6">
               <span className="text-xs text-emerald-700">
                 {courierLabel || "Kurir Toko"}
                 {estimate.etd ? ` · ${estimate.etd}` : ""}
+                {estimate.weightGram ? ` · ${formatWeight(estimate.weightGram)}` : ""}
               </span>
               <span className="font-semibold">{formatPrice(estimate.cost)}</span>
             </div>

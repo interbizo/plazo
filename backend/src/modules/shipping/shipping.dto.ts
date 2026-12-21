@@ -45,4 +45,11 @@ export class EstimateProductShippingDto {
   @Min(1)
   @Max(999)
   quantity?: number;
+
+  // Opsional: daftar kode ekspedisi dipisah titik dua, mis. "jne:jnt:sicepat".
+  // Bila kosong, backend memakai daftar default ekspedisi populer.
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  courier?: string;
 }

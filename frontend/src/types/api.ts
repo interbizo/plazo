@@ -173,6 +173,7 @@ export interface Product {
   metaTitle?: string;
   metaDescription?: string;
   metaKeywords?: string;
+  seoKeywords?: string[];
   // Status
   isPublished: boolean;
   publishToMarketplace: boolean;

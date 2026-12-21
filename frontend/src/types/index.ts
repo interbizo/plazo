@@ -197,6 +197,7 @@ export interface Product {
   metaTitle?: string;
   metaDescription?: string;
   metaKeywords?: string;
+  seoKeywords?: string[];
   isPublished: boolean;
   publishToMarketplace?: boolean;
   isBoosted: boolean;

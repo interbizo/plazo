@@ -3,6 +3,11 @@ import { notFound } from "next/navigation";
 import { serverApi } from "@/lib/server-api";
 import { resolveImageUrl } from "@/lib/image-url";
 import { getMainSiteUrl } from "@/lib/domain";
+import {
+  applySeoTitleTemplate,
+  getProductSeoFallback,
+  parseKeywords,
+} from "@/lib/metadata";
 import ProductDetailClient, {
   type ProductDetail,
 } from "./product-detail-client";
@@ -25,6 +30,19 @@ function stripHtml(input?: string): string {
 function truncate(input: string, max: number): string {
   if (input.length <= max) return input;
   return `${input.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** Gabung & dedupe daftar keyword SEO dari produk, kategori, dan fallback global. */
+function buildKeywordList(...sources: Array<string[] | string | undefined>): string[] {
+  const set = new Set<string>();
+  for (const source of sources) {
+    const items = Array.isArray(source) ? source : source ? [source] : [];
+    for (const item of items) {
+      const trimmed = item?.trim();
+      if (trimmed) set.add(trimmed);
+    }
+  }
+  return Array.from(set);
 }
 
 /** Ubah path gambar menjadi URL absolut (untuk OG image & JSON-LD). */
@@ -59,28 +77,53 @@ export async function generateMetadata({
   }
 
   const plainDescription = stripHtml(product.description);
-  const description = plainDescription
-    ? truncate(plainDescription, MAX_DESCRIPTION_LENGTH)
-    : `Beli ${product.name} di Plazo Marketplace.`;
+  const description =
+    product.metaDescription?.trim() ||
+    (plainDescription
+      ? truncate(plainDescription, MAX_DESCRIPTION_LENGTH)
+      : `Beli ${product.name} di Plazo Marketplace.`);
+
+  // Hierarki judul: metaTitle produk -> template SEO Global Super Admin -> nama produk.
+  const seoFallback = await getProductSeoFallback();
+  const storeName = product.tenant?.name || "Plazo";
+  const title =
+    product.metaTitle?.trim() ||
+    applySeoTitleTemplate(seoFallback.titleTemplate, {
+      productName: product.name,
+      storeName,
+      category: product.category?.name || "",
+    }) ||
+    product.name;
+
+  const keywords = buildKeywordList(
+    product.seoKeywords,
+    parseKeywords(product.metaKeywords),
+    seoFallback.keywords,
+    product.category?.name,
+    storeName,
+    product.tags,
+  );
+
   const image = toAbsoluteImageUrl(product.thumbnail || product.images?.[0]);
   const url = `/products/${product.slug || slug}`;
 
   return {
-    title: product.name,
+    title: { absolute: title },
     description,
+    keywords: keywords.length > 0 ? keywords : undefined,
     alternates: {
       canonical: url,
     },
     openGraph: {
       type: "website",
-      title: product.name,
+      title,
       description,
       url,
       images: image ? [{ url: image, alt: product.name }] : [],
     },
     twitter: {
       card: "summary_large_image",
-      title: product.name,
+      title,
       description,
       images: image ? [image] : [],
     },
@@ -110,14 +153,24 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   const productRating = Number(product.averageRating ?? 0);
   const productTotalReviews = Number(product.totalReviews ?? 0);
 
+  // Keyword JSON-LD: seoKeywords produk + nama kategori sebagai alternateName.
+  const jsonLdKeywords = buildKeywordList(
+    product.seoKeywords,
+    product.metaKeywords ? parseKeywords(product.metaKeywords) : undefined,
+    product.category?.name,
+    ...(product.tags || []),
+  );
+
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
+    alternateName: product.metaTitle?.trim() || undefined,
     description: plainDescription || undefined,
     image: imageUrls.length > 0 ? imageUrls : undefined,
     sku: product.id,
     category: product.category?.name,
+    keywords: jsonLdKeywords.length > 0 ? jsonLdKeywords.join(", ") : undefined,
     brand: {
       "@type": "Brand",
       name: product.tenant?.name || "Plazo",

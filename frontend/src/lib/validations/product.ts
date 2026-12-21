@@ -130,12 +130,17 @@ export const productSchema = z.object({
   
   metaTitle: z
     .string()
-    .max(60, 'Meta title maksimal 60 karakter')
+    .max(70, 'SEO Title maksimal 70 karakter')
     .optional(),
   
   metaDescription: z
     .string()
-    .max(160, 'Meta description maksimal 160 karakter')
+    .max(160, 'Meta Description maksimal 160 karakter')
+    .optional(),
+
+  seoKeywords: z
+    .array(z.string().min(1).max(80))
+    .max(10, 'Maksimal 10 keyword per produk')
     .optional(),
   
   isPublished: z

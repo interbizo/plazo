@@ -78,6 +78,10 @@ export interface ProductDetail {
   images: string[];
   thumbnail?: string;
   tags?: string[];
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeywords?: string;
+  seoKeywords?: string[];
   category?: { id: string; name: string };
   tenant?: ProductTenant;
   createdAt: string;
@@ -312,6 +316,7 @@ export default function StoreProductDetailClient({
         destinationLabel: estimate?.destinationLabel,
         shippingCourier: estimate?.courierName,
         shippingService: estimate?.service,
+        shippingWeight: estimate?.weightGram,
         shippingCost: estimate?.cost,
         shippingEtd: estimate?.etd,
         shippingMapsUrl: estimate?.mapsUrl,

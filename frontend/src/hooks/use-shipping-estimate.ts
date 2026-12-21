@@ -6,6 +6,7 @@ import {
   shippingApi,
   type ProductShippingEstimate,
   type ShippingDestination,
+  type ShippingOption,
 } from "@/services/shipping.service";
 import type { WhatsAppCheckoutShippingEstimate } from "@/lib/whatsapp-checkout";
 import {
@@ -53,17 +54,18 @@ export class ShippingEstimateError extends Error {
   }
 }
 
-function toCheckoutEstimate(
+function buildCheckoutEstimate(
+  option: ShippingOption,
   data: ProductShippingEstimate,
   destinationLabel: string,
   mapsUrl?: string,
 ): WhatsAppCheckoutShippingEstimate {
   return {
-    courierName: data.cheapest.courierName,
-    courierCode: data.cheapest.courierCode,
-    service: data.cheapest.service,
-    cost: data.cheapest.cost,
-    etd: data.cheapest.etd,
+    courierName: option.courierName,
+    courierCode: option.courierCode,
+    service: option.service,
+    cost: option.cost,
+    etd: option.etd,
     destinationLabel,
     weightGram: data.weightGram,
     mapsUrl,
@@ -100,11 +102,22 @@ export function useShippingEstimate({
   const [status, setStatus] = useState<ShippingEstimateStatus>("idle");
   const [estimate, setEstimate] =
     useState<WhatsAppCheckoutShippingEstimate | null>(null);
+  const [options, setOptions] = useState<ShippingOption[]>([]);
+  const [selectedOption, setSelectedOption] = useState<ShippingOption | null>(null);
   const [destination, setDestination] = useState<ShippingDestination | null>(null);
   const [coords, setCoords] = useState<GeoCoords | null>(null);
   const [source, setSource] = useState<ShippingEstimateSource>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+
+  // Hasil terakhir (semua opsi + konteks tujuan) agar pembeli bisa berganti
+  // kurir/layanan tanpa perlu memanggil API ulang, dan agar perubahan jumlah
+  // beli dapat memicu hitung ulang berat.
+  const lastResultRef = useRef<{
+    data: ProductShippingEstimate;
+    destinationLabel: string;
+    mapsUrl?: string;
+  } | null>(null);
 
   const runEstimate = useCallback(
     async (
@@ -134,12 +147,30 @@ export function useShippingEstimate({
           destinationId,
           quantity,
         });
-        const result = toCheckoutEstimate(data.data, destinationLabel, mapsUrl);
-        setEstimate(result);
+
+        const result = data.data;
+        const available = result.options?.length
+          ? result.options
+          : [result.cheapest];
+        // Opsi sudah diurutkan termurah -> termahal oleh backend. Pilih default
+        // termurah (mis. REG) agar tidak jatuh ke layanan premium seperti YES.
+        const defaultOption = available[0];
+
+        lastResultRef.current = { data: result, destinationLabel, mapsUrl };
+        setOptions(available);
+        setSelectedOption(defaultOption);
+
+        const checkout = buildCheckoutEstimate(
+          defaultOption,
+          result,
+          destinationLabel,
+          mapsUrl,
+        );
+        setEstimate(checkout);
         setStatus("done");
         setError(null);
         setErrorCode(null);
-        return result;
+        return checkout;
       } catch (err) {
         const backendMessage = axios.isAxiosError(err)
           ? extractApiMessage(err.response?.data)
@@ -161,6 +192,24 @@ export function useShippingEstimate({
     },
     [productId, quantity],
   );
+
+  /**
+   * Pilih kurir/layanan tertentu dari daftar opsi yang sudah dihitung. Tidak
+   * memanggil API ulang — hanya mengganti layanan terpilih.
+   */
+  const selectOption = useCallback((option: ShippingOption) => {
+    const last = lastResultRef.current;
+    if (!last) return;
+    setSelectedOption(option);
+    setEstimate(
+      buildCheckoutEstimate(
+        option,
+        last.data,
+        last.destinationLabel,
+        last.mapsUrl,
+      ),
+    );
+  }, []);
 
   /** Estimasi via destinasi terpilih (dipakai fallback manual/kecamatan). */
   const estimateFromDestination = useCallback(
@@ -302,25 +351,52 @@ export function useShippingEstimate({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoDetect]);
 
+  // Hitung ulang saat jumlah beli berubah: berat total (berat × jumlah) berubah
+  // sehingga tarif ongkir harus disesuaikan. Layanan terpilih dipertahankan
+  // bila masih tersedia pada hasil baru.
+  useEffect(() => {
+    const last = lastResultRef.current;
+    if (!last) return;
+    const preferred = selectedOption;
+    void runEstimate(last.data.destinationId, last.destinationLabel, last.mapsUrl)
+      .then(() => {
+        if (!preferred) return;
+        const match = lastResultRef.current?.data.options?.find(
+          (opt) =>
+            opt.courierCode === preferred.courierCode &&
+            opt.service === preferred.service,
+        );
+        if (match) selectOption(match);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quantity]);
+
   const reset = useCallback(() => {
     setStatus("idle");
     setEstimate(null);
+    setOptions([]);
+    setSelectedOption(null);
     setDestination(null);
     setCoords(null);
     setSource(null);
     setError(null);
     setErrorCode(null);
+    lastResultRef.current = null;
   }, []);
 
   return {
     status,
     isLoading: status === "locating" || status === "resolving" || status === "calculating",
     estimate,
+    options,
+    selectedOption,
     destination,
     coords,
     source,
     error,
     errorCode,
+    selectOption,
     estimateViaGps,
     estimateViaProfile,
     estimateFromDestination,

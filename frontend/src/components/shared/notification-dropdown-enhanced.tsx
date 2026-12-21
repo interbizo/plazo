@@ -213,7 +213,7 @@ export function NotificationDropdownEnhanced({
       {/* Dropdown panel with smooth animation */}
       {isOpen && (
         <div
-          className={`absolute ${dropdownPosition === "right" ? "right-0" : "left-0"} top-full z-50 mt-2 w-96 rounded-xl border border-gray-200 bg-white shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200`}
+          className={`absolute ${dropdownPosition === "right" ? "right-0" : "left-0"} top-full z-[9998] mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200`}
           role="dialog"
           aria-label="Panel notifikasi"
         >

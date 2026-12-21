@@ -25,6 +25,7 @@ export const chatApi = {
     destinationLabel?: string;
     shippingCourier?: string;
     shippingService?: string;
+    shippingWeight?: number;
     shippingCost?: number;
     shippingEtd?: string;
     shippingMapsUrl?: string;

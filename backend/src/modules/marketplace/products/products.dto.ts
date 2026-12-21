@@ -3,6 +3,7 @@ import {
   IsNumber,
   IsOptional,
   IsArray,
+  ArrayMaxSize,
   Min,
   MaxLength,
   IsBoolean,
@@ -179,7 +180,7 @@ export class CreateProductDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(60)
+  @MaxLength(70)
   metaTitle?: string;
 
   @IsOptional()
@@ -190,6 +191,14 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   metaKeywords?: string;
+
+  // Target keyword / long-tail SEO per produk (maksimal 10 frasa).
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  seoKeywords?: string[];
 
   @IsOptional()
   @IsBoolean()
@@ -328,7 +337,7 @@ export class UpdateProductDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(60)
+  @MaxLength(70)
   metaTitle?: string;
 
   @IsOptional()
@@ -339,6 +348,14 @@ export class UpdateProductDto {
   @IsOptional()
   @IsString()
   metaKeywords?: string;
+
+  // Target keyword / long-tail SEO per produk (maksimal 10 frasa).
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  seoKeywords?: string[];
 
   @IsOptional()
   @IsBoolean()

@@ -54,6 +54,14 @@ export class ChatService {
         lines.push(
           `🚚 Estimasi ongkir${courierLabel ? ` (${courierLabel})` : ""}: ${formatPrice(dto.shippingCost)}`,
         );
+        if (dto.shippingWeight && dto.shippingWeight > 0) {
+          const kg = dto.shippingWeight / 1000;
+          const weightLabel =
+            dto.shippingWeight < 1000
+              ? `${dto.shippingWeight} g`
+              : `${Number.isInteger(kg) ? kg : kg.toFixed(2)} kg`;
+          lines.push(`⚖️ Berat: ${weightLabel}`);
+        }
         if (dto.shippingEtd) {
           lines.push(`⏱️ Estimasi tiba: ${dto.shippingEtd}`);
         }

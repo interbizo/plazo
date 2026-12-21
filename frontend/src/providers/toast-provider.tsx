@@ -6,6 +6,8 @@ export function ToastProvider() {
   return (
     <Toaster
       position="top-right"
+      gutter={8}
+      containerStyle={{ zIndex: 9999 }}
       toastOptions={{
         duration: 4000,
         style: {

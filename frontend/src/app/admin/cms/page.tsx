@@ -395,9 +395,11 @@ const SETTING_SECTIONS: Array<{
     title: "SEO & Meta Tags",
     desc: "Optimasi mesin pencari untuk halaman utama",
     fields: [
-      { key: "seo_site_title", label: "Meta Title", type: "text", placeholder: "Plazo — Marketplace SaaS Platform", group: "seo", hint: "Judul yang muncul di Google (maks 60 karakter)" },
+      { key: "seo_site_title", label: "Meta Title", type: "text", placeholder: "Plazo — Marketplace SaaS Platform", group: "seo", hint: "Judul yang muncul di Google (maks 70 karakter)" },
       { key: "seo_site_description", label: "Meta Description", type: "textarea", placeholder: "Platform marketplace all-in-one untuk produk, jasa, dan freelance", group: "seo", hint: "Deskripsi di Google (maks 160 karakter)" },
-      { key: "seo_site_keywords", label: "Meta Keywords", type: "text", placeholder: "marketplace, freelance, jual beli, jasa", group: "seo", hint: "Kata kunci dipisah koma" },
+      { key: "seo_site_keywords", label: "Meta Keywords", type: "text", placeholder: "marketplace, freelance, jual beli, jasa", group: "seo", hint: "Multi-keyword / long-tail domain utama, dipisah koma" },
+      { key: "seo_product_title_template", label: "Template Judul Produk", type: "text", placeholder: "{{productName}} - {{storeName}} | Plazo", group: "seo", hint: "Fallback judul produk. Placeholder: {{productName}}, {{storeName}}, {{category}}" },
+      { key: "seo_product_keywords", label: "Keyword Produk Global", type: "text", placeholder: "belanja online, toko online, marketplace indonesia", group: "seo", hint: "Fallback keyword produk bila produk tidak punya seoKeywords, dipisah koma" },
       { key: "seo_og_image", label: "OG Image", type: "image", group: "seo", hint: "PNG/JPEG, max 300KB. Gambar saat di-share ke social media (1200x630px)", uploadCategory: "BANNER" },
       { key: "seo_robots_txt", label: "Robots.txt", type: "textarea", placeholder: "User-agent: *\nAllow: /", group: "seo", hint: "Aturan crawling untuk search engine" },
       { key: "seo_ga_id", label: "Google Analytics ID", type: "text", placeholder: "G-XXXXXXXXXX", group: "seo" },

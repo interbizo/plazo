@@ -459,6 +459,8 @@ export class CmsService {
       siteTitle: map["seo_site_title"] || "",
       siteDescription: map["seo_site_description"] || "",
       siteKeywords: map["seo_site_keywords"] || "",
+      productTitleTemplate: map["seo_product_title_template"] || "",
+      productKeywords: map["seo_product_keywords"] || "",
       ogImage: map["seo_og_image"] || "",
       robotsTxt: map["seo_robots_txt"] || "User-agent: *\nAllow: /",
       googleAnalyticsId: map["seo_ga_id"] || "",

@@ -81,6 +81,10 @@ export interface ProductDetail {
   images: string[];
   thumbnail?: string;
   tags?: string[];
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeywords?: string;
+  seoKeywords?: string[];
   category?: {
     id: string;
     name: string;
@@ -327,6 +331,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         destinationLabel: estimate?.destinationLabel,
         shippingCourier: estimate?.courierName,
         shippingService: estimate?.service,
+        shippingWeight: estimate?.weightGram,
         shippingCost: estimate?.cost,
         shippingEtd: estimate?.etd,
         shippingMapsUrl: estimate?.mapsUrl,

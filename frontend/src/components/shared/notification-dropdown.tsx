@@ -94,7 +94,7 @@ export function NotificationDropdown({ role }: NotificationDropdownProps) {
 
       {/* Dropdown panel */}
       {isOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-80 sm:w-96 rounded-xl border border-gray-200 bg-white shadow-2xl overflow-hidden">
+        <div className="absolute right-0 z-[9998] mt-2 w-80 max-w-[calc(100vw-2rem)] sm:w-96 rounded-xl border border-gray-200 bg-white shadow-2xl overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50/50">
             <div className="flex items-center gap-2">
