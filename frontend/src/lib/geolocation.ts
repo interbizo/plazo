@@ -36,17 +36,21 @@ export function isGeolocationSupported(): boolean {
   return typeof navigator !== "undefined" && "geolocation" in navigator;
 }
 
-/**
- * Ambil posisi user. HARUS dipanggil dari interaksi user (mis. klik tombol)
- * agar tidak diblokir browser.
- */
-export function getCurrentPosition(options?: PositionOptions): Promise<GeoCoords> {
-  return new Promise((resolve, reject) => {
-    if (!isGeolocationSupported()) {
-      reject(new GeolocationError("UNSUPPORTED", "Perangkat tidak mendukung deteksi lokasi."));
-      return;
-    }
+const DEFAULT_POSITION_OPTIONS: PositionOptions = {
+  enableHighAccuracy: true,
+  timeout: 15000,
+  maximumAge: 5 * 60 * 1000,
+};
 
+const FALLBACK_POSITION_OPTIONS: PositionOptions = {
+  // Akurasi rendah + timeout 15 dtk untuk perangkat/lingkungan yang gagal GPS presisi.
+  enableHighAccuracy: false,
+  timeout: 15000,
+  maximumAge: 5 * 60 * 1000,
+};
+
+function requestPosition(options: PositionOptions): Promise<GeoCoords> {
+  return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         resolve({
@@ -71,14 +75,30 @@ export function getCurrentPosition(options?: PositionOptions): Promise<GeoCoords
             reject(new GeolocationError("UNKNOWN", "Gagal mendeteksi lokasi."));
         }
       },
-      {
-        enableHighAccuracy: false,
-        timeout: 10000,
-        maximumAge: 5 * 60 * 1000,
-        ...options,
-      },
+      options,
     );
   });
+}
+
+/**
+ * Ambil posisi user. HARUS dipanggil dari interaksi user (mis. klik tombol)
+ * agar tidak diblokir browser. Bila percobaan akurasi tinggi gagal/timeout,
+ * otomatis diulang dengan akurasi rendah (fallback).
+ */
+export async function getCurrentPosition(options?: PositionOptions): Promise<GeoCoords> {
+  if (!isGeolocationSupported()) {
+    throw new GeolocationError("UNSUPPORTED", "Perangkat tidak mendukung deteksi lokasi.");
+  }
+
+  try {
+    return await requestPosition({ ...DEFAULT_POSITION_OPTIONS, ...options });
+  } catch (error) {
+    const code = error instanceof GeolocationError ? error.code : "UNKNOWN";
+    if (code === "TIMEOUT" || code === "POSITION_UNAVAILABLE") {
+      return requestPosition({ ...FALLBACK_POSITION_OPTIONS, ...options });
+    }
+    throw error;
+  }
 }
 
 export interface ReverseGeocodeResult {
@@ -132,6 +152,19 @@ function fetchWithTimeout(url: string, timeoutMs = 8000): Promise<Response> {
     .finally(() => clearTimeout(timer));
 }
 
+/**
+ * Hapus awalan administratif (mis. "Kecamatan ", "Kec. ", "Kel. ") agar kata
+ * kunci cocok dengan format nama wilayah pada layanan ongkir RajaOngkir.
+ */
+function stripAdminPrefix(value?: string): string | undefined {
+  const trimmed = value?.trim().replace(/\s+/g, " ");
+  if (!trimmed) return undefined;
+  const cleaned = trimmed
+    .replace(/^(kecamatan|kec\.?|kelurahan|kel\.?|desa|kota|kabupaten|kab\.?)\s+/i, "")
+    .trim();
+  return cleaned || trimmed;
+}
+
 function buildKeywordCandidates(input: {
   postcode?: string;
   village?: string;
@@ -147,16 +180,20 @@ function buildKeywordCandidates(input: {
     if (!parts.includes(normalized)) parts.push(normalized);
   };
 
+  const village = stripAdminPrefix(input.village);
+  const district = stripAdminPrefix(input.district);
+  const city = stripAdminPrefix(input.city);
+
   // Kode pos paling presisi untuk pencocokan tujuan RajaOngkir.
   add(input.postcode);
   // Tingkat kelurahan/desa + kota.
-  add([input.village, input.city].filter(Boolean).join(", "));
+  add([village, city].filter(Boolean).join(", "));
   // Kecamatan + kota.
-  add([input.district, input.city].filter(Boolean).join(", "));
+  add([district, city].filter(Boolean).join(", "));
   // Kota saja.
-  add(input.city);
+  add(city);
   // Kota + provinsi.
-  add([input.city, input.province].filter(Boolean).join(", "));
+  add([city, input.province].filter(Boolean).join(", "));
   // Provinsi saja sebagai fallback terakhir.
   add(input.province);
 

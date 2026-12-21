@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import axios from "axios";
 import {
   shippingApi,
   type ProductShippingEstimate,
@@ -65,6 +66,21 @@ function toCheckoutEstimate(
 }
 
 /**
+ * Ambil pesan error dari body respons API. NestJS mengirim `message` berupa
+ * string atau array string (hasil validasi DTO).
+ */
+function extractApiMessage(data: unknown): string | undefined {
+  if (!data || typeof data !== "object") return undefined;
+  const message = (data as { message?: unknown }).message;
+  if (typeof message === "string") return message;
+  if (Array.isArray(message)) {
+    const first = message.find((item) => typeof item === "string");
+    return typeof first === "string" ? first : undefined;
+  }
+  return undefined;
+}
+
+/**
  * Hook estimasi ongkir otomatis via GPS.
  *
  * Alur deteksi: lokasi tersimpan (hasil prompt login) -> GPS -> reverse
@@ -94,6 +110,17 @@ export function useShippingEstimate({
         throw new ShippingEstimateError("NO_PRODUCT", "Produk tidak diketahui.");
       }
 
+      // Jangan menembak API bila tujuan belum valid (mencegah HTTP 400).
+      if (!Number.isInteger(destinationId) || destinationId <= 0) {
+        const message =
+          "Lokasi tujuan pengiriman belum ditentukan. Pilih kecamatan tujuan terlebih dahulu.";
+        console.error("[shipping] estimasi dibatalkan:", message);
+        setStatus("error");
+        setError(message);
+        setErrorCode("DESTINATION_REQUIRED");
+        throw new ShippingEstimateError("DESTINATION_REQUIRED", message);
+      }
+
       setStatus("calculating");
       try {
         const { data } = await shippingApi.estimateProduct({
@@ -108,13 +135,22 @@ export function useShippingEstimate({
         setErrorCode(null);
         return result;
       } catch (err) {
+        const backendMessage = axios.isAxiosError(err)
+          ? extractApiMessage(err.response?.data)
+          : undefined;
+        const message =
+          backendMessage ||
+          (err instanceof Error && err.message
+            ? err.message
+            : "Gagal menghitung ongkir.");
+        console.error("[shipping] gagal menghitung ongkir:", {
+          status: axios.isAxiosError(err) ? err.response?.status : undefined,
+          message: backendMessage,
+        });
         setStatus("error");
-        setError("Gagal menghitung ongkir.");
+        setError(message);
         setErrorCode("CALCULATE_FAILED");
-        throw new ShippingEstimateError(
-          "CALCULATE_FAILED",
-          err instanceof Error ? err.message : "Gagal menghitung ongkir.",
-        );
+        throw new ShippingEstimateError("CALCULATE_FAILED", message);
       }
     },
     [productId, quantity],

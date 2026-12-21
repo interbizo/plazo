@@ -125,6 +125,15 @@ export class ShippingService {
     }
 
     const origin = await this.resolveOrigin(product.tenant);
+
+    // Tanpa destinationId yang valid, jangan meneruskan "undefined" ke
+    // RajaOngkir (memicu 400). Beri pesan yang jelas ke frontend.
+    if (!Number.isInteger(dto.destinationId) || (dto.destinationId ?? 0) <= 0) {
+      throw new BadRequestException(
+        "Lokasi tujuan pengiriman belum ditentukan. Pilih kecamatan tujuan terlebih dahulu.",
+      );
+    }
+
     const courier = this.normalizeCourier(product.tenant.shippingCourierCode || undefined);
 
     const params = new URLSearchParams();

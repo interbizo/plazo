@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { marketplaceApi } from "@/services/marketplace.service";
-import { chatApi } from "@/services/chat.service";
 import type { ShippingDestination } from "@/services/shipping.service";
 import { trackWhatsappClick } from "@/services/analytics.service";
 import { platformSettingsService } from "@/services/platform-settings.service";
@@ -31,7 +30,6 @@ import {
   Tag,
   ShoppingBag,
   CheckCircle,
-  MessageCircle,
   Phone,
 } from "lucide-react";
 import { ReviewSection } from "@/components/review-section";
@@ -148,47 +146,6 @@ export default function StoreProductDetailClient({
     }
   }, [product.id]);
 
-  const handleContactSeller = async () => {
-    if (!product.tenant?.owner?.id || !product.tenant?.id) {
-      toast.error("Data toko belum lengkap");
-      return;
-    }
-    if (!isAuthenticated) {
-      toast.error("Silakan login terlebih dahulu");
-      router.push(
-        `/login?returnUrl=${encodeURIComponent(
-          getStorefrontPath(subdomain, `/products/${slug}`),
-        )}`,
-      );
-      return;
-    }
-    if (user?.id === product.tenant.owner.id) {
-      toast.error("Anda tidak bisa menghubungi toko milik sendiri");
-      return;
-    }
-
-    try {
-      const variantLabel = formatVariantLabel(selectedVariant);
-      const currentPrice = selectedVariant?.price || product.price;
-      const { data } = await chatApi.openRoom({
-        tenantId: product.tenant.id,
-        targetUserId: product.tenant.owner.id,
-        productId: product.id,
-        itemTitle: product.name,
-        variantName: variantLabel || undefined,
-        quantity: quantity,
-        price: currentPrice,
-      });
-      const roomId = data?.room?.id;
-      if (!roomId) throw new Error("Room tidak ditemukan");
-      router.push(
-        `${user?.role === "SELLER" ? "/seller/dashboard/chat" : "/dashboard/chat"}?room=${roomId}`,
-      );
-    } catch {
-      toast.error("Gagal membuka chat");
-    }
-  };
-
   const images = product.images?.length > 0 ? product.images : [];
   const tenant = product.tenant;
   const productRating = safeNumber(product.averageRating);
@@ -200,10 +157,7 @@ export default function StoreProductDetailClient({
     ? activeVariants.reduce((total, variant) => total + (variant.stock || 0), 0)
     : product.stock;
   const selectedVariantLabel = formatVariantLabel(selectedVariant);
-  const canShowWhatsapp =
-    !!tenant?.contactWhatsapp &&
-    !!tenant.subscriptionPlan &&
-    tenant.subscriptionPlan !== "FREE";
+  const canShowWhatsapp = !!tenant?.contactWhatsapp;
   const selectedPrice = selectedVariant?.price ?? product.price;
   const buyerName = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
   const buyerAddress = user?.address?.trim() || "";
@@ -256,8 +210,12 @@ export default function StoreProductDetailClient({
       setShowManualShipping(false);
       setShippingNotice(null);
       launchWhatsApp(estimate);
-    } catch {
-      toast.error("Gagal menghitung ongkir untuk lokasi ini");
+    } catch (err) {
+      toast.error(
+        err instanceof Error && err.message
+          ? err.message
+          : "Gagal menghitung ongkir untuk lokasi ini",
+      );
     } finally {
       setIsShippingLoading(false);
     }
@@ -469,17 +427,8 @@ export default function StoreProductDetailClient({
             </p>
           </div>
 
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={canShowWhatsapp ? openWhatsAppCheckout : handleContactSeller}
-              className="w-full"
-            >
-              <MessageCircle className="mr-2 h-4 w-4" />
-              {canShowWhatsapp ? "Chat di WhatsApp" : "Hubungi Penjual"}
-            </Button>
-            {canShowWhatsapp && (
+          {canShowWhatsapp && (
+            <div className="mt-4">
               <Button
                 size="lg"
                 onClick={openWhatsAppCheckout}
@@ -489,8 +438,8 @@ export default function StoreProductDetailClient({
                 <Phone className="mr-2 h-4 w-4" />
                 {whatsappDisabledLabel}
               </Button>
-            )}{" "}
-          </div>
+            </div>
+          )}
 
           {showManualShipping && needsShippingEstimate && (
             <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
