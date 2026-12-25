@@ -116,11 +116,19 @@ export class ShippingService {
 
     const quantity = Math.max(1, dto.quantity || 1);
     const defaultWeight = Number(process.env.RAJAONGKIR_DEFAULT_WEIGHT_GRAM) || 1000;
-    // Berat satuan dalam GRAM. Bila produk tidak punya data berat, pakai
-    // default (1 kg). Berat TIDAK digandakan — hanya dikalikan jumlah beli.
+    // Batas atas kewajaran berat satuan (gram). Nilai di luar rentang wajar
+    // (mis. data kotor / tidak realistis) diperlakukan sebagai tidak valid.
+    const maxUnitWeight =
+      Number(process.env.RAJAONGKIR_MAX_UNIT_WEIGHT_GRAM) || 100000;
+    // Berat satuan dalam GRAM. Bila data berat produk null/0/negatif atau di
+    // luar batas wajar, pakai default (1 kg). Berat TIDAK digandakan — hanya
+    // dikalikan jumlah beli (quantity).
+    const rawUnitWeight = Number(product.weightGram);
     const unitWeightGram =
-      product.weightGram && product.weightGram > 0
-        ? product.weightGram
+      Number.isFinite(rawUnitWeight) &&
+      rawUnitWeight > 0 &&
+      rawUnitWeight <= maxUnitWeight
+        ? rawUnitWeight
         : defaultWeight;
     const weightGram = Math.max(1, Math.ceil(unitWeightGram * quantity));
 
@@ -140,10 +148,12 @@ export class ShippingService {
       );
     }
 
-    // Prioritas kurir: parameter dari frontend -> kode kurir tenant -> daftar
-    // default ekspedisi populer. Mendukung multi-ekspedisi dipisah ":".
-    const courier = this.normalizeCourier(
-      dto.courier || product.tenant.shippingCourierCode || undefined,
+    // Prioritas kurir: parameter dari frontend -> gabungan kurir tenant dengan
+    // daftar default ekspedisi populer. Kurir bawaan tenant TIDAK mengunci
+    // pilihan, sehingga pembeli tetap dapat memilih ekspedisi lain.
+    const courier = this.resolveCourier(
+      dto.courier,
+      product.tenant.shippingCourierCode,
     );
 
     const params = new URLSearchParams();
@@ -151,7 +161,8 @@ export class ShippingService {
     params.set("destination", String(dto.destinationId));
     params.set("weight", String(weightGram));
     params.set("courier", courier);
-    params.set("price", "lowest");
+    // Catatan: parameter "price=lowest" sengaja TIDAK dipakai agar RajaOngkir
+    // mengembalikan seluruh layanan (REG, YES, OKE, EZ, SIUNT, dll.).
 
     // Log debug sementara agar nilai persis yang dikirim ke RajaOngkir terlihat.
     this.logger.debug(
@@ -181,20 +192,27 @@ export class ShippingService {
     };
   }
 
-  private async resolveOrigin(tenant: {
+  private resolveOrigin(tenant: {
     city?: string | null;
     province?: string | null;
     shippingOriginId?: string | null;
     shippingOriginLabel?: string | null;
-  }): Promise<ShippingDestination> {
+  }): ShippingDestination {
+    // Prioritas 1: lokasi pengiriman yang dipilih seller di pengaturan toko
+    // (ID kelurahan/kecamatan RajaOngkir V2). Selalu diutamakan.
     const storedOriginId = Number(tenant.shippingOriginId);
     if (Number.isInteger(storedOriginId) && storedOriginId > 0) {
       return {
         id: storedOriginId,
-        label: tenant.shippingOriginLabel || "Asal toko",
+        label:
+          tenant.shippingOriginLabel ||
+          [tenant.city, tenant.province].filter(Boolean).join(", ") ||
+          "Asal toko",
       };
     }
 
+    // Prioritas 2: fallback tingkat operator (env) agar deployment tanpa
+    // pengaturan per-toko tetap dapat menghitung ongkir.
     const defaultOriginId = Number(process.env.RAJAONGKIR_DEFAULT_ORIGIN_ID);
     if (Number.isInteger(defaultOriginId) && defaultOriginId > 0) {
       return {
@@ -203,22 +221,10 @@ export class ShippingService {
       };
     }
 
-    const keyword = [tenant.city, tenant.province].filter(Boolean).join(" ").trim();
-    if (!keyword) {
-      throw new BadRequestException("Asal pengiriman toko belum dikonfigurasi");
-    }
-
-    const destinations = await this.searchDestinations(keyword, 50, 0);
-    const origin = destinations.find(
-      (destination) =>
-        this.normalizeLocationName(destination.cityName) === this.normalizeLocationName(tenant.city) &&
-        this.normalizeLocationName(destination.provinceName) === this.normalizeLocationName(tenant.province),
+    // Tidak ada origin yang dapat dipakai: minta seller mengatur lokasi kirim.
+    throw new BadRequestException(
+      "Lokasi pengiriman toko belum diatur. Atur lokasi pengiriman toko di Dashboard → Pengaturan Toko agar estimasi ongkir dapat dihitung.",
     );
-    if (!origin) {
-      throw new BadRequestException("Asal pengiriman toko belum ditemukan di layanan ongkir");
-    }
-
-    return origin;
   }
 
   private isShippingApiConfigured(): boolean {
@@ -269,26 +275,44 @@ export class ShippingService {
     };
   }
 
-  private normalizeLocationName(value?: string | null) {
-    return (value || "")
-      .toUpperCase()
-      .replace(/^(KOTA|KABUPATEN)\s+/, "")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-  private normalizeCourier(courier?: string) {
-    // Default: daftar ekspedisi populer (multi-ekspedisi). Dapat dioverride
-    // lewat env RAJAONGKIR_DEFAULT_COURIERS atau parameter dari frontend.
-    const fallback =
+  /** Daftar ekspedisi default (multi-ekspedisi) bila tidak ada permintaan khusus. */
+  private getDefaultCouriers(): string {
+    return (
       process.env.RAJAONGKIR_DEFAULT_COURIERS ||
       process.env.RAJAONGKIR_DEFAULT_COURIER ||
-      "jne:jnt:sicepat:anteraja:pos:tiki";
-    const value = courier?.trim() || fallback;
-    return value
+      "jne:jnt:sicepat:anteraja:pos:tiki"
+    );
+  }
+
+  /** Pisahkan string kode kurir ":" menjadi daftar unik lowercase. */
+  private parseCourierList(value?: string | null): string[] {
+    return (value || "")
       .split(":")
       .map((item) => item.trim().toLowerCase())
-      .filter(Boolean)
-      .join(":");
+      .filter(Boolean);
+  }
+
+  /**
+   * Tentukan daftar ekspedisi yang dipakai saat memanggil RajaOngkir:
+   * 1) Permintaan eksplisit dari frontend (`dto.courier`) selalu diprioritaskan.
+   * 2) Tanpa permintaan: gabungkan kurir pilihan tenant (bila ada) dengan daftar
+   *    multi-ekspedisi default. Dengan begitu kurir bawaan tenant TIDAK mengunci
+   *    pilihan, dan pembeli tetap dapat memilih ekspedisi lain.
+   */
+  private resolveCourier(
+    requested?: string,
+    tenantCourier?: string | null,
+  ): string {
+    const requestedList = this.parseCourierList(requested);
+    if (requestedList.length) {
+      return Array.from(new Set(requestedList)).join(":");
+    }
+
+    const merged = [
+      ...this.parseCourierList(tenantCourier),
+      ...this.parseCourierList(this.getDefaultCouriers()),
+    ];
+    return Array.from(new Set(merged)).join(":");
   }
 
   private normalizeDestination(
