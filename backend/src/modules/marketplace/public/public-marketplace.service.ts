@@ -1,10 +1,11 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { RatingType } from "@prisma/client";
+import { RatingType, SubscriptionPlan } from "@prisma/client";
 import { PrismaService } from "@modules/database/prisma.service";
 import { PaginationHelper } from "@common/utils/pagination.helper";
 import { ImageHelper } from "@common/utils/image.helper";
 import { CategoryHelper } from "@common/helpers/category.helper";
 import { MeilisearchService } from "@modules/search/meilisearch.service";
+import { SubscriptionFeaturesService } from "@common/services/subscription-features.service";
 import { PublicSearchDto, SortBy } from "./public-marketplace.dto";
 
 @Injectable()
@@ -14,6 +15,7 @@ export class PublicMarketplaceService {
   constructor(
     private prisma: PrismaService,
     private meilisearch: MeilisearchService,
+    private subscriptionFeatures: SubscriptionFeaturesService,
   ) {}
 
   // ============ WHATSAPP CLICK TRACKING ============
@@ -157,6 +159,21 @@ export class PublicMarketplaceService {
       ...product,
       stock: variantStock,
     };
+  }
+
+  /**
+   * Resolve hak akses "Beli via WhatsApp" dari paket langganan tenant.
+   * Mengembalikan false bila konfigurasi paket tidak ditemukan.
+   */
+  private async resolveWhatsappCheckout(
+    plan: SubscriptionPlan,
+  ): Promise<boolean> {
+    try {
+      const features = await this.subscriptionFeatures.getPlanFeatures(plan);
+      return features.canWhatsappCheckout === true;
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -1761,6 +1778,12 @@ export class PublicMarketplaceService {
     return {
       product: {
         ...normalizedProduct,
+        tenant: {
+          ...normalizedProduct.tenant,
+          canWhatsappCheckout: await this.resolveWhatsappCheckout(
+            normalizedProduct.tenant.subscriptionPlan,
+          ),
+        },
         averageRating: Math.round((reviewStats._avg.rating || 0) * 10) / 10,
         totalReviews: reviewStats._count,
         totalSales,
@@ -1958,6 +1981,12 @@ export class PublicMarketplaceService {
     return {
       product: {
         ...normalizedProduct,
+        tenant: {
+          ...normalizedProduct.tenant,
+          canWhatsappCheckout: await this.resolveWhatsappCheckout(
+            normalizedProduct.tenant.subscriptionPlan,
+          ),
+        },
         averageRating: Math.round((reviewStats._avg.rating || 0) * 10) / 10,
         totalReviews: reviewStats._count,
         totalSales,

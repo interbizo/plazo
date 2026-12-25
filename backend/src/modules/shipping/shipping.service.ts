@@ -104,7 +104,6 @@ export class ShippingService {
             province: true,
             shippingOriginId: true,
             shippingOriginLabel: true,
-            shippingCourierCode: true,
           },
         },
       },
@@ -148,13 +147,9 @@ export class ShippingService {
       );
     }
 
-    // Prioritas kurir: parameter dari frontend -> gabungan kurir tenant dengan
-    // daftar default ekspedisi populer. Kurir bawaan tenant TIDAK mengunci
-    // pilihan, sehingga pembeli tetap dapat memilih ekspedisi lain.
-    const courier = this.resolveCourier(
-      dto.courier,
-      product.tenant.shippingCourierCode,
-    );
+    // Selalu gunakan daftar multi-ekspedisi aktif (tanpa mengunci ke kurir
+    // tunggal bawaan tenant) agar pembeli punya banyak pilihan layanan.
+    const courier = this.resolveCourier(dto.courier);
 
     const params = new URLSearchParams();
     params.set("origin", String(origin.id));
@@ -173,10 +168,14 @@ export class ShippingService {
     const rows: RajaongkirCostRow[] = Array.isArray(payload?.data) ? payload.data : [];
     // Parsing SEMUA layanan (REG, YES, EZ, SIUNT, GOKIL, dll.) lalu urutkan
     // dari harga termurah ke termahal sebelum dikirim ke frontend.
-    const options = rows
+    const allOptions = rows
       .map((row) => this.normalizeCost(row))
       .filter((row): row is ShippingOption => Boolean(row))
       .sort((a, b) => a.cost - b.cost);
+
+    // Ambil maksimal 2 layanan termurah dari tiap ekspedisi, lalu gabungkan dan
+    // urutkan kembali dari yang paling murah sebelum dikirim ke frontend.
+    const options = this.pickLowestPerCourier(allOptions, 2);
 
     if (!options.length) {
       throw new BadRequestException("Estimasi ongkir tidak tersedia untuk tujuan ini");
@@ -295,24 +294,41 @@ export class ShippingService {
   /**
    * Tentukan daftar ekspedisi yang dipakai saat memanggil RajaOngkir:
    * 1) Permintaan eksplisit dari frontend (`dto.courier`) selalu diprioritaskan.
-   * 2) Tanpa permintaan: gabungkan kurir pilihan tenant (bila ada) dengan daftar
-   *    multi-ekspedisi default. Dengan begitu kurir bawaan tenant TIDAK mengunci
-   *    pilihan, dan pembeli tetap dapat memilih ekspedisi lain.
+   * 2) Tanpa permintaan: gunakan daftar multi-ekspedisi default. Kurir bawaan
+   *    tenant tidak lagi dipakai sebagai pengunci, sehingga pembeli tetap dapat
+   *    memilih ekspedisi lain.
    */
-  private resolveCourier(
-    requested?: string,
-    tenantCourier?: string | null,
-  ): string {
+  private resolveCourier(requested?: string): string {
     const requestedList = this.parseCourierList(requested);
     if (requestedList.length) {
       return Array.from(new Set(requestedList)).join(":");
     }
+    return Array.from(
+      new Set(this.parseCourierList(this.getDefaultCouriers())),
+    ).join(":");
+  }
 
-    const merged = [
-      ...this.parseCourierList(tenantCourier),
-      ...this.parseCourierList(this.getDefaultCouriers()),
-    ];
-    return Array.from(new Set(merged)).join(":");
+  /**
+   * Ambil `maxPerCourier` layanan termurah untuk tiap ekspedisi. Input harus
+   * sudah terurut menaik berdasarkan harga agar hasilnya tepat.
+   */
+  private pickLowestPerCourier(
+    options: ShippingOption[],
+    maxPerCourier = 2,
+  ): ShippingOption[] {
+    const grouped = new Map<string, ShippingOption[]>();
+    for (const option of options) {
+      const key = option.courierCode || option.courierName;
+      const list = grouped.get(key);
+      if (list) {
+        if (list.length < maxPerCourier) list.push(option);
+      } else {
+        grouped.set(key, [option]);
+      }
+    }
+    return Array.from(grouped.values())
+      .flat()
+      .sort((a, b) => a.cost - b.cost);
   }
 
   private normalizeDestination(

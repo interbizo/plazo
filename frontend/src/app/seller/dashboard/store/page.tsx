@@ -68,7 +68,6 @@ interface StoreFormState {
   district: string;
   shippingOriginId: string;
   shippingOriginLabel: string;
-  shippingCourierCode: string;
   storeAnnouncement: string;
   // Tab 2 - Tampilan & Tema
   themeColor: string;
@@ -93,19 +92,6 @@ interface StoreFormState {
   storeHours: StoreHours;
 }
 
-const SHIPPING_COURIER_LABELS: Record<string, string> = {
-  jne: "JNE",
-  sicepat: "SiCepat",
-  jnt: "J&T",
-  anteraja: "AnterAja",
-  pos: "POS Indonesia",
-};
-
-function getShippingCourierLabel(code?: string) {
-  const normalized = (code || "jne").toLowerCase();
-  return SHIPPING_COURIER_LABELS[normalized] || normalized.toUpperCase();
-}
-
 interface StoreInfo {
   subdomain?: string;
   subscriptionPlan?: string;
@@ -113,7 +99,6 @@ interface StoreInfo {
   isFeatured?: boolean;
   usedPosts?: number;
   postsLimit?: number;
-  defaultShippingCourierCode?: string;
   [key: string]: unknown;
 }
 
@@ -214,7 +199,6 @@ const INITIAL_FORM: StoreFormState = {
   district: "",
   shippingOriginId: "",
   shippingOriginLabel: "",
-  shippingCourierCode: "",
   storeAnnouncement: "",
   themeColor: "#10b981",
   themeSecondary: "#064e3b",
@@ -407,7 +391,6 @@ export default function SellerStoreSettingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("info");
-  const [platformDefaultCourier, setPlatformDefaultCourier] = useState("jne");
   const [form, setForm] = useState<StoreFormState>({ ...INITIAL_FORM });
 
   // ── Load store data ──────────────────────────────────────────────────────
@@ -418,9 +401,6 @@ export default function SellerStoreSettingsPage() {
         const { data } = await sellerApi.getStoreSettings();
         const storeData = data.data || data;
         setStore(storeData);
-        setPlatformDefaultCourier(
-          (storeData.defaultShippingCourierCode as string) || "jne",
-        );
         setForm({
           name: (storeData.name as string) || "",
           tagline: (storeData.tagline as string) || "",
@@ -437,7 +417,6 @@ export default function SellerStoreSettingsPage() {
           district: getDistrictFromShippingLabel(storeData.shippingOriginLabel as string),
           shippingOriginId: (storeData.shippingOriginId as string) || "",
           shippingOriginLabel: (storeData.shippingOriginLabel as string) || "",
-          shippingCourierCode: (storeData.shippingCourierCode as string) || "",
           storeAnnouncement: (storeData.storeAnnouncement as string) || "",
           themeColor: (storeData.themeColor as string) || "#10b981",
           themeSecondary: (storeData.themeSecondary as string) || "#064e3b",
@@ -728,32 +707,6 @@ export default function SellerStoreSettingsPage() {
             />
             <p className="mt-1 text-xs text-gray-500">
               Dipakai untuk menghitung estimasi ongkir paket dari toko Anda.
-            </p>
-          </div>
-          <div>
-            <label
-              htmlFor="shipping-courier"
-              className="mb-1 block text-sm font-medium text-gray-700"
-            >
-              Ekspedisi utama
-            </label>
-            <select
-              id="shipping-courier"
-              value={form.shippingCourierCode}
-              onChange={(e) => updateField("shippingCourierCode", e.target.value)}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-            >
-              <option value="">
-                Default ({getShippingCourierLabel(platformDefaultCourier)})
-              </option>
-              <option value="jne">JNE</option>
-              <option value="sicepat">SiCepat</option>
-              <option value="jnt">J&T</option>
-              <option value="anteraja">AnterAja</option>
-              <option value="pos">POS Indonesia</option>
-            </select>
-            <p className="mt-1 text-xs text-gray-500">
-              Estimasi ongkir akan dihitung menggunakan ekspedisi ini.
             </p>
           </div>
         </div>

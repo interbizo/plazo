@@ -4,25 +4,29 @@ import { useEffect, useState } from "react";
 import { regionApi, type RegionItem } from "@/services/region.service";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 
+/**
+ * Normalisasi nama wilayah untuk perbandingan: jadikan huruf besar dan rapikan
+ * spasi. Prefiks "KOTA"/"KABUPATEN" SENGAJA dipertahankan agar "KOTA BANDUNG"
+ * tidak dianggap sama dengan "KABUPATEN BANDUNG".
+ */
 function normalizeLocationName(value?: string) {
-  return (value || "")
-    .toUpperCase()
-    .replace(/^(KOTA|KABUPATEN)\s+/, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (value || "").toUpperCase().replace(/\s+/g, " ").trim();
 }
 
 /**
  * Cocokkan nilai terpilih (bisa berupa kode wilayah atau nama) dengan daftar
- * wilayah dari Wilayah.id. Mendukung nilai lama yang tersimpan sebagai nama.
+ * wilayah dari Wilayah.id.
+ * Prioritas 1: kode wilayah unik. Prioritas 2: nama lengkap (dengan prefiks
+ * KOTA/KABUPATEN tetap diperhatikan) sebagai fallback nilai lama berbasis nama.
  */
 function findRegion(list: RegionItem[], value?: string) {
   if (!value) return undefined;
-  return list.find(
-    (item) =>
-      item.code === value ||
-      normalizeLocationName(item.name) === normalizeLocationName(value),
-  );
+
+  const byCode = list.find((item) => item.code === value);
+  if (byCode) return byCode;
+
+  const target = normalizeLocationName(value);
+  return list.find((item) => normalizeLocationName(item.name) === target);
 }
 
 interface LocationSelectProps {
