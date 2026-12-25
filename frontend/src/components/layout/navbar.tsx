@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useMemo } from "react";
+import toast from "react-hot-toast";
 import { useAuthStore } from "@/stores/auth.store";
 import { useNotificationStore } from "@/stores/notification.store";
 import { Avatar } from "@/components/ui/avatar";
@@ -184,7 +185,10 @@ export function Navbar({ settings = {} }: NavbarProps) {
   // Eksekusi pencarian + catat ke riwayat lokal
   const commitSearch = (term: string) => {
     const q = term.trim();
-    if (!q) return;
+    if (!q) {
+      toast.error("Masukkan kata kunci pencarian terlebih dahulu");
+      return;
+    }
     addRecentSearch(q);
     setRecentSearches(getRecentSearches());
     setSearchQuery(q);

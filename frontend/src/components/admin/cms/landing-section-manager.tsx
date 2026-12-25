@@ -89,10 +89,25 @@ export function LandingSectionManager({ config }: { config: LandingSectionConfig
     }
   };
 
+  // ValidationPipe global memakai whitelist + forbidNonWhitelisted, sehingga body harus
+  // hanya memuat field yang ada di DTO tiap section. Field sisa seperti id/createdAt/updatedAt,
+  // atau icon/label yang tidak berlaku untuk sebuah section, akan memicu HTTP 400.
+  const buildPayload = (item: LandingSectionItem, index: number): Record<string, unknown> => ({
+    sectionEyebrow: item.sectionEyebrow,
+    sectionHeading: item.sectionHeading,
+    sectionDescription: item.sectionDescription,
+    title: item.title,
+    description: item.description,
+    sortOrder: index,
+    isPublished: item.isPublished,
+    ...(config.hasLabel ? { label: item.label ?? "" } : {}),
+    ...(config.hasIcon ? { icon: item.icon ?? "" } : {}),
+  });
+
   const saveItems = async () => {
     setIsSaving(true);
     try {
-      await Promise.all(orderedItems.map((item, index) => config.update(item.id, { ...item, sortOrder: index })));
+      await Promise.all(orderedItems.map((item, index) => config.update(item.id, buildPayload(item, index))));
       toast.success(config.title + " berhasil disimpan");
       await loadItems();
     } catch {

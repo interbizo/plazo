@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/footer";
 import { ScrollToTop } from "@/components/shared/scroll-to-top";
 import { NotificationToastListener } from "@/components/shared/notification-toast";
 import { LocationPermissionPrompt } from "@/components/shared/location-permission-prompt";
+import { InstallAppGuide } from "@/components/shared/install-app-guide";
 import { AuthProvider } from "@/providers/auth-provider";
 import { ToastProvider } from "@/providers/toast-provider";
 import { SocketProvider } from "@/providers/socket-provider";
@@ -177,6 +178,7 @@ export function ClientLayout({ children, isStorefrontHost = false }: ClientLayou
           <ToastProvider />
           <NotificationToastListener />
           {!isAuthPath && <LocationPermissionPrompt />}
+          {!isStorefront && !isAuthPath && <InstallAppGuide />}
           {!isStorefront && !isAuthPath && <Navbar settings={settings} />}
           <main className="flex-1">{children}</main>
           {!isStorefront && <Footer settings={settings} />}

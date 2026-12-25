@@ -1463,6 +1463,14 @@ export class SubscriptionService implements OnModuleInit {
 
     const amount = bonuses.reduce((sum, bonus) => sum + bonus.bonusAmount, 0);
 
+    // Kebijakan pencairan: minimal Rp 100.000 agar biaya transfer tetap efisien.
+    const MIN_CLAIM_AMOUNT = 100_000;
+    if (amount < MIN_CLAIM_AMOUNT) {
+      throw new BadRequestException(
+        `Minimal pencairan bonus affiliate adalah Rp ${MIN_CLAIM_AMOUNT.toLocaleString("id-ID")}. Bonus Anda saat ini Rp ${amount.toLocaleString("id-ID")}.`,
+      );
+    }
+
     const claim = await this.prisma.affiliateClaim.create({
       data: {
         affiliateUserId: userId,

@@ -607,13 +607,25 @@ export default function SellerStoreSettingsPage() {
         />
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
-            Deskripsi
-          </label>
+          <div className="mb-1 flex items-center justify-between">
+            <label className="block text-sm font-medium text-gray-700">
+              Deskripsi
+            </label>
+            <span
+              className={`text-xs ${
+                form.description.length > 2000
+                  ? "text-red-500 font-medium"
+                  : "text-gray-400"
+              }`}
+            >
+              {form.description.length}/2000
+            </span>
+          </div>
           <textarea
             value={form.description}
             onChange={(e) => updateField("description", e.target.value)}
             rows={4}
+            maxLength={2000}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
             placeholder="Deskripsi lengkap tentang toko Anda..."
           />

@@ -8,7 +8,6 @@ import {
   IsIn,
   Min,
   Max,
-  MinLength,
   MaxLength,
 } from "class-validator";
 import { StoreDisplayMode } from "@prisma/client";
@@ -123,7 +122,6 @@ export class UpdateStoreSettingsDto {
 
   @IsOptional()
   @IsString()
-  @MinLength(300, { message: 'Deskripsi minimal 300 karakter untuk SEO yang baik' })
   @MaxLength(2000)
   description?: string;
 

@@ -55,7 +55,16 @@ export function LandingHeroManager() {
   const saveHero = async () => {
     setIsSaving(true);
     try {
-      await adminApi.updateLandingHero(hero);
+      // Kirim hanya field yang dideklarasikan di UpsertLandingHeroDto.
+      // ValidationPipe global memakai whitelist + forbidNonWhitelisted, sehingga
+      // field sisa dari record (id, key, createdAt, updatedAt) akan ditolak HTTP 400.
+      await adminApi.updateLandingHero({
+        eyebrow: hero.eyebrow,
+        title: hero.title,
+        titleAccent: hero.titleAccent,
+        description: hero.description,
+        isPublished: hero.isPublished,
+      });
       toast.success("Hero landing page berhasil disimpan");
       await loadHero();
     } catch {

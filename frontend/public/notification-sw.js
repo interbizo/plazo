@@ -2,6 +2,13 @@ self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
+// Handler fetch minimal (pass-through) agar service worker memenuhi syarat
+// installability PWA di Chrome. Tidak memanggil respondWith, sehingga semua
+// permintaan tetap dilanjutkan ke jaringan seperti biasa.
+self.addEventListener("fetch", () => {
+  // Sengaja kosong: biarkan browser menangani permintaan secara normal.
+});
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });

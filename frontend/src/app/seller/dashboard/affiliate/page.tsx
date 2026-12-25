@@ -18,6 +18,10 @@ const statusStyles: Record<string, string> = {
   REJECTED: "bg-red-100 text-red-700",
 };
 
+// Kebijakan pencairan affiliate: minimal Rp 100.000 dan diproses tiap tanggal 15.
+const MIN_CLAIM_AMOUNT = 100_000;
+const PAYOUT_SCHEDULE_LABEL = "tanggal 15 setiap bulan";
+
 export default function SellerAffiliatePage() {
   const [data, setData] = useState<AffiliateDashboard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -78,6 +82,11 @@ export default function SellerAffiliatePage() {
       return;
     }
 
+    if ((data?.stats.pendingBonus ?? 0) < MIN_CLAIM_AMOUNT) {
+      toast.error(`Minimal pencairan ${formatPrice(MIN_CLAIM_AMOUNT)}`);
+      return;
+    }
+
     setIsClaiming(true);
     try {
       const res = await sellerApi.createAffiliateClaim(claimForm);
@@ -119,6 +128,8 @@ export default function SellerAffiliatePage() {
     typeof window !== "undefined"
       ? `${window.location.origin}/register?ref=${encodeURIComponent(data.profile.referralCode)}`
       : data.profile.referralCode;
+
+  const canClaim = data.stats.pendingBonus >= MIN_CLAIM_AMOUNT;
 
   return (
     <div className="space-y-6">
@@ -201,12 +212,15 @@ export default function SellerAffiliatePage() {
             <p className="text-sm text-gray-500">
               Ajukan klaim manual untuk bonus yang masih pending. Admin akan verifikasi lalu transfer manual.
             </p>
+            <p className="mt-1 text-xs text-gray-400">
+              Minimal pencairan {formatPrice(MIN_CLAIM_AMOUNT)} • diproses {PAYOUT_SCHEDULE_LABEL}.
+            </p>
           </div>
           <Button 
             onClick={() => setShowClaimModal(true)} 
-            disabled={data.stats.pendingBonus <= 0}
+            disabled={!canClaim}
           >
-            Ajukan Klaim {data.stats.pendingBonus > 0 ? `• ${formatPrice(data.stats.pendingBonus)}` : ""}
+            Ajukan Klaim {canClaim ? `• ${formatPrice(data.stats.pendingBonus)}` : ""}
           </Button>
         </div>
 
@@ -244,6 +258,9 @@ export default function SellerAffiliatePage() {
               <p className="text-sm font-medium text-gray-900">Total Bonus yang Diklaim</p>
               <p className="mt-1 text-2xl font-bold text-emerald-600">
                 {formatPrice(data.stats.pendingBonus)}
+              </p>
+              <p className="mt-1 text-xs text-emerald-700">
+                Minimal pencairan {formatPrice(MIN_CLAIM_AMOUNT)} • diproses {PAYOUT_SCHEDULE_LABEL}.
               </p>
             </div>
 

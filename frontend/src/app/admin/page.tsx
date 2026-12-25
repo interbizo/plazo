@@ -114,11 +114,34 @@ const quickLinks = [
 interface SubscriptionPlanStats {
   FREE: number;
   BASIC: number;
+  PREMIUM: number;
   PROFESSIONAL: number;
   ENTERPRISE: number;
+  ULTIMATE: number;
+  byPlan?: Record<string, number>;
+  totalTenants?: number;
   sellerTiers: { FREE: number; MEMBER: number };
   totalMonthlyRevenue: number;
 }
+
+// Urutan + label + warna distribusi paket langganan pada Dashboard.
+const PLAN_ORDER = [
+  "FREE",
+  "BASIC",
+  "PREMIUM",
+  "PROFESSIONAL",
+  "ENTERPRISE",
+  "ULTIMATE",
+] as const;
+
+const PLAN_META: Record<string, { label: string; color: string }> = {
+  FREE: { label: "Free", color: "bg-gray-400" },
+  BASIC: { label: "Basic", color: "bg-blue-500" },
+  PREMIUM: { label: "Premium", color: "bg-fuchsia-500" },
+  PROFESSIONAL: { label: "Professional", color: "bg-indigo-500" },
+  ENTERPRISE: { label: "Enterprise", color: "bg-emerald-500" },
+  ULTIMATE: { label: "Ultimate", color: "bg-amber-500" },
+};
 
 export default function AdminDashboardPage() {
   const [planStats, setPlanStats] = useState<SubscriptionPlanStats | null>(null);
@@ -146,20 +169,18 @@ export default function AdminDashboardPage() {
 
   const summary = marketplace?.summary;
 
-  const planDistributions: BarDatum[] = [
-    { label: "Free", value: planStats?.FREE ?? 0, color: "bg-gray-400" },
-    { label: "Basic", value: planStats?.BASIC ?? 0, color: "bg-blue-500" },
-    {
-      label: "Professional",
-      value: planStats?.PROFESSIONAL ?? 0,
-      color: "bg-indigo-500",
-    },
-    {
-      label: "Enterprise",
-      value: planStats?.ENTERPRISE ?? 0,
-      color: "bg-emerald-500",
-    },
-  ];
+  // Sumber hitungan: pakai `byPlan` dari backend agar SEMUA paket (termasuk
+  // Premium & Ultimate) ikut terhitung dan sinkron dengan daftar tenant.
+  const planCounts: Record<string, number> =
+    planStats?.byPlan ??
+    (planStats as unknown as Record<string, number> | null) ??
+    {};
+
+  const planDistributions: BarDatum[] = PLAN_ORDER.map((plan) => ({
+    label: PLAN_META[plan].label,
+    value: planCounts[plan] ?? 0,
+    color: PLAN_META[plan].color,
+  }));
 
   return (
     <div className="space-y-6">

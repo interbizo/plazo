@@ -2847,20 +2847,33 @@ export class AdminService {
   }
 
   async getSubscriptionPlanStats() {
-    const [free, basic, professional, enterprise] = await Promise.all([
-      this.prisma.tenant.count({
-        where: { subscriptionPlan: "FREE" as any, deletedAt: null },
-      }),
-      this.prisma.tenant.count({
-        where: { subscriptionPlan: "BASIC" as any, deletedAt: null },
-      }),
-      this.prisma.tenant.count({
-        where: { subscriptionPlan: "PROFESSIONAL" as any, deletedAt: null },
-      }),
-      this.prisma.tenant.count({
-        where: { subscriptionPlan: "ENTERPRISE" as any, deletedAt: null },
-      }),
-    ]);
+    // Hitung SEMUA paket langganan secara dinamis (termasuk PREMIUM & ULTIMATE)
+    // agar distribusi toko pada Dashboard selalu sinkron dengan daftar tenant.
+    const grouped = await this.prisma.tenant.groupBy({
+      by: ["subscriptionPlan"],
+      where: { deletedAt: null },
+      _count: { _all: true },
+    });
+
+    const byPlan: Record<string, number> = {};
+    for (const row of grouped) {
+      byPlan[row.subscriptionPlan as string] = row._count._all;
+    }
+
+    // Pastikan semua paket yang dikenal tetap tampil walau bernilai 0.
+    const knownPlans = [
+      "FREE",
+      "BASIC",
+      "PREMIUM",
+      "PROFESSIONAL",
+      "ENTERPRISE",
+      "ULTIMATE",
+    ];
+    for (const plan of knownPlans) {
+      if (!(plan in byPlan)) byPlan[plan] = 0;
+    }
+
+    const totalTenants = Object.values(byPlan).reduce((sum, n) => sum + n, 0);
 
     // Count by tier
     const [freeTier, memberTier] = await Promise.all([
@@ -2879,10 +2892,9 @@ export class AdminService {
     });
 
     return {
-      FREE: free,
-      BASIC: basic,
-      PROFESSIONAL: professional,
-      ENTERPRISE: enterprise,
+      ...byPlan,
+      byPlan,
+      totalTenants,
       sellerTiers: {
         FREE: freeTier,
         MEMBER: memberTier,

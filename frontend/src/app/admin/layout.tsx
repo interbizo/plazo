@@ -558,7 +558,7 @@ export default function AdminLayout({
                 </span>
               </div>
               <div className="flex flex-col gap-2 relative z-50">
-                <NotificationDropdownEnhanced role={user?.role} />
+                <NotificationDropdownEnhanced role={user?.role} align="left" />
                 {unreadReportsCount > 0 && (
                   <Link
                     href="/admin/reports"

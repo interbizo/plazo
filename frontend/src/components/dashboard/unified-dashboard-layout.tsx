@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Bell,
   BookOpen,
   Briefcase,
   ChevronDown,
+  Compass,
   CreditCard,
   ExternalLink,
   FileText,
@@ -32,6 +33,8 @@ import {
 } from "lucide-react";
 import { FloatingUpgradeButton } from "@/components/seller/floating-upgrade-button";
 import { NotificationDropdownEnhanced } from "@/components/shared/notification-dropdown-enhanced";
+import { ProductTour } from "@/components/shared/product-tour";
+import { getBuyerTourSteps, getSellerTourSteps } from "@/lib/tour-config";
 import { sellerApi } from "@/services/seller.service";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -145,7 +148,7 @@ function SidebarSection({
         {items.map((item) => {
           const isActive = activeItem?.href === item.href;
           return (
-            <Link key={item.href} href={item.href} onClick={onNavigate} className={`group flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors ${isActive ? "bg-emerald-50 text-emerald-700" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"}`}>
+            <Link key={item.href} href={item.href} data-tour={item.href} onClick={onNavigate} className={`group flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors ${isActive ? "bg-emerald-50 text-emerald-700" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"}`}>
               <item.icon className="mt-0.5 h-4 w-4 shrink-0" />
               <div className="min-w-0 flex-1">
                 <span className="text-sm font-medium">{item.label}</span>
@@ -186,6 +189,8 @@ export function UnifiedDashboardLayout({
   const [storeName, setStoreName] = useState("");
   const canSell = user?.role === "SELLER";
   const hasStore = Boolean(storeSubdomain || user?.tenantSubdomain);
+  const isStoreMode = pathname.startsWith("/seller/dashboard");
+  const [tourOpen, setTourOpen] = useState(false);
 
   useEffect(() => {
     if (user?.tenantSubdomain) setStoreSubdomain(user.tenantSubdomain);
@@ -209,6 +214,21 @@ export function UnifiedDashboardLayout({
       .catch(() => setHasMemberPlan(false));
   }, [canSell]);
 
+  // Langkah tur mengikuti mode dasbor; di-memo agar identitas array stabil.
+  const tourSteps = useMemo(
+    () => (isStoreMode ? getSellerTourSteps() : getBuyerTourSteps()),
+    [isStoreMode],
+  );
+
+  // Tampilkan panduan tur otomatis sekali pada kunjungan pertama tiap mode.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const key = `plazo_tour_${isStoreMode ? "seller" : "buyer"}`;
+    if (localStorage.getItem(key) === "done") return;
+    const timer = window.setTimeout(() => setTourOpen(true), 800);
+    return () => window.clearTimeout(timer);
+  }, [isAuthenticated, isStoreMode]);
+
   if (isLoading) {
     return <div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-emerald-600" /></div>;
   }
@@ -219,19 +239,29 @@ export function UnifiedDashboardLayout({
     router.push("/login");
   };
   const storeUrl = getStoreUrl(storeSubdomain || user?.tenantSubdomain || null);
-  const isStoreMode = pathname.startsWith("/seller/dashboard");
+  const handleStartTour = (onNavigate?: () => void) => {
+    onNavigate?.();
+    setTourOpen(true);
+  };
+  const handleCloseTour = () => {
+    setTourOpen(false);
+    localStorage.setItem(`plazo_tour_${isStoreMode ? "seller" : "buyer"}`, "done");
+  };
   const sidebarContent = (onNavigate?: () => void) => (
     <nav>
       <div className="mb-4 space-y-2">
         {isStoreMode && (
-          <div className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2">
+          <div data-tour="store-card" className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600">Kelola Toko</p>
             <p className="truncate text-sm font-semibold text-emerald-800">{storeName || storeSubdomain || "Toko Saya"}</p>
           </div>
         )}
-        <Link href="/" onClick={onNavigate} className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100">
+        <Link href="/" data-tour="explore" onClick={onNavigate} className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100">
           <Home className="h-4 w-4" /> Jelajahi Marketplace
         </Link>
+        <button type="button" onClick={() => handleStartTour(onNavigate)} className="flex w-full items-center gap-3 rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50">
+          <Compass className="h-4 w-4" /> Panduan Penggunaan
+        </button>
         <div className="flex gap-2">
           <Link href="/products" onClick={onNavigate} className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-gray-200 px-2 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50"><ShoppingBag className="h-3.5 w-3.5" /> Produk</Link>
           <Link href="/services" onClick={onNavigate} className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-gray-200 px-2 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50"><Briefcase className="h-3.5 w-3.5" /> Jasa</Link>
@@ -257,19 +287,20 @@ export function UnifiedDashboardLayout({
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
       <div className="mb-4 flex items-center justify-between lg:hidden">
-        <h2 className="text-lg font-bold text-gray-900">Halo, {user?.firstName || "Pengguna"}!</h2>
-        <div className="flex items-center gap-2"><NotificationDropdownEnhanced role={user?.role} /><button type="button" onClick={() => setShowMobile(true)} className="rounded-lg border border-gray-300 p-2 text-gray-600"><Menu className="h-5 w-5" /></button></div>
+        <h2 data-tour="welcome" className="text-lg font-bold text-gray-900">Halo, {user?.firstName || "Pengguna"}!</h2>
+        <div className="flex items-center gap-2"><div data-tour="notifications"><NotificationDropdownEnhanced role={user?.role} /></div><button type="button" onClick={() => setShowMobile(true)} className="rounded-lg border border-gray-300 p-2 text-gray-600"><Menu className="h-5 w-5" /></button></div>
       </div>
       {showMobile && <div className="fixed inset-0 z-50 lg:hidden"><div className="absolute inset-0 bg-black/40" onClick={() => setShowMobile(false)} /><div className="absolute left-0 top-0 h-full w-72 overflow-y-auto bg-white p-5 shadow-xl"><div className="mb-4 flex items-center justify-between"><h3 className="text-lg font-semibold">Menu</h3><button type="button" onClick={() => setShowMobile(false)}><X className="h-5 w-5 text-gray-500" /></button></div>{sidebarContent(() => setShowMobile(false))}<button type="button" onClick={handleLogout} className="mt-4 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" /> Logout</button></div></div>}
       <div className="flex gap-8">
         <aside className="sticky top-6 hidden max-h-[calc(100vh-3rem)] w-60 shrink-0 self-start pr-1 lg:flex lg:flex-col">
-          <div className="mb-4 border-b border-gray-200 pb-4"><div className="flex items-start justify-between gap-2"><div className="min-w-0 flex-1"><h2 className="truncate text-lg font-bold text-gray-900">Halo, {user?.firstName || "Pengguna"}!</h2><p className="truncate text-sm text-gray-500">{user?.email}</p></div><div className="relative z-50"><NotificationDropdownEnhanced role={user?.role} /></div></div></div>
+          <div className="mb-4 border-b border-gray-200 pb-4"><div className="flex items-start justify-between gap-2"><div data-tour="welcome" className="min-w-0 flex-1"><h2 className="truncate text-lg font-bold text-gray-900">Halo, {user?.firstName || "Pengguna"}!</h2><p className="truncate text-sm text-gray-500">{user?.email}</p></div><div data-tour="notifications" className="relative z-50"><NotificationDropdownEnhanced role={user?.role} align="left" /></div></div></div>
           <div className="flex-1 overflow-y-auto">{sidebarContent()}</div>
           <div className="mt-4 border-t border-gray-200 pt-4"><button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" /> Logout</button></div>
         </aside>
         <main className="min-w-0 flex-1">{children}</main>
       </div>
       {canSell && <FloatingUpgradeButton />}
+      <ProductTour steps={tourSteps} open={tourOpen} onClose={handleCloseTour} />
     </div>
   );
 }

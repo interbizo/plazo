@@ -26,6 +26,7 @@ function isPublicPath(pathname: string) {
     "/forum",
     "/store",
     "/browse",
+    "/search",
   ];
   const publicExact = [
     "/",

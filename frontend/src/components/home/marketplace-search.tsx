@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, Search, TrendingUp, X } from "lucide-react";
+import toast from "react-hot-toast";
 import { CitySearchInput } from "@/components/ui/city-search-input";
 import { marketplaceApi } from "@/services/marketplace.service";
 import {
@@ -74,6 +75,17 @@ export function MarketplaceSearch({ popularTags = [] }: MarketplaceSearchProps) 
     router.push(buildHref(keyword, tabKey, cityName));
   };
 
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    // Cegah pencarian tanpa kata kunci maupun kota: tampilkan peringatan
+    // alih-alih berpindah ke halaman kosong yang dulu memicu redirect ke login.
+    if (!query.trim() && !city.trim()) {
+      toast.error("Masukkan kata kunci atau pilih kota untuk mulai mencari");
+      return;
+    }
+    go(query);
+  };
+
   const handleClearRecent = () => {
     clearRecentSearches();
     setRecent([]);
@@ -109,10 +121,7 @@ export function MarketplaceSearch({ popularTags = [] }: MarketplaceSearchProps) 
 
       {/* Input pencarian */}
       <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          go(query);
-        }}
+        onSubmit={handleSubmit}
         className="flex flex-col gap-1.5 rounded-ds-lg border border-[var(--ds-border-default)] bg-white p-1.5 shadow-ds-medium sm:flex-row sm:items-center"
         role="search"
       >

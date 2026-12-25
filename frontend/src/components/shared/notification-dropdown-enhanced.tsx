@@ -22,6 +22,14 @@ import {
 
 interface NotificationDropdownEnhancedProps {
   role?: string;
+  /**
+   * Arah buka panel agar selalu melebar ke dalam (tidak keluar layar).
+   * - "right" (default): panel melebar ke kiri, dipakai saat tombol ada di
+   *   kanan (navbar & header mobile).
+   * - "left": panel melebar ke kanan, dipakai saat tombol ada di sidebar kiri
+   *   agar panel tidak terpotong oleh tepi layar.
+   */
+  align?: "left" | "right";
 }
 
 type FilterType =
@@ -43,6 +51,7 @@ const mountedDropdownRefs = new Set<HTMLDivElement>();
 
 export function NotificationDropdownEnhanced({
   role,
+  align = "right",
 }: NotificationDropdownEnhancedProps) {
   const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -69,8 +78,6 @@ export function NotificationDropdownEnhanced({
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  // Always position dropdown to the right
-  const dropdownPosition = "right";
 
   // Fetch unread count on mount
   useEffect(() => {
@@ -213,7 +220,7 @@ export function NotificationDropdownEnhanced({
       {/* Dropdown panel with smooth animation */}
       {isOpen && (
         <div
-          className={`absolute ${dropdownPosition === "right" ? "right-0" : "left-0"} top-full z-[9998] mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200`}
+          className={`absolute ${align === "right" ? "right-0" : "left-0"} top-full z-[9998] mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200`}
           role="dialog"
           aria-label="Panel notifikasi"
         >

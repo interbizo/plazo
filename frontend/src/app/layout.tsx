@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
 import { ClientLayout } from "@/components/layout/client-layout";
@@ -8,8 +8,17 @@ import { getSubdomainFromHostname } from "@/lib/domain";
 import { generateDynamicMetadata } from "@/lib/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return await generateDynamicMetadata();
+  const metadata = await generateDynamicMetadata();
+  return {
+    ...metadata,
+    // Tautkan manifest PWA agar Chrome menampilkan opsi "Install Aplikasi".
+    manifest: "/manifest.webmanifest",
+  };
 }
+
+export const viewport: Viewport = {
+  themeColor: "#2c71f6",
+};
 
 export default async function RootLayout({
   children,
