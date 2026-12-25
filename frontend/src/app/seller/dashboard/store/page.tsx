@@ -118,7 +118,7 @@ interface StoreInfo {
 }
 
 interface ApiError {
-  response?: { data?: { message?: string } };
+  response?: { data?: { message?: string | string[] } };
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -554,6 +554,12 @@ export default function SellerStoreSettingsPage() {
         return;
       }
 
+      const description = form.description.trim();
+      if (description.length > 0 && description.length < 50) {
+        toast.error("Deskripsi toko minimal 50 karakter");
+        return;
+      }
+
       const { districtId, district, ...formToSave } = form;
       void districtId;
       void district;
@@ -568,7 +574,9 @@ export default function SellerStoreSettingsPage() {
       toast.success("Pengaturan toko berhasil diperbarui!");
     } catch (err: unknown) {
       const apiErr = err as ApiError;
-      toast.error(apiErr?.response?.data?.message || "Gagal menyimpan pengaturan");
+      const rawMessage = apiErr?.response?.data?.message;
+      const message = Array.isArray(rawMessage) ? rawMessage.join(", ") : rawMessage;
+      toast.error(message || "Gagal menyimpan pengaturan");
       console.error("Save error:", err);
     } finally {
       setIsSaving(false);
@@ -607,28 +615,26 @@ export default function SellerStoreSettingsPage() {
         />
 
         <div>
-          <div className="mb-1 flex items-center justify-between">
-            <label className="block text-sm font-medium text-gray-700">
-              Deskripsi
-            </label>
-            <span
-              className={`text-xs ${
-                form.description.length > 2000
-                  ? "text-red-500 font-medium"
-                  : "text-gray-400"
-              }`}
-            >
-              {form.description.length}/2000
-            </span>
-          </div>
+          <label className="mb-1 block text-sm font-medium text-gray-700">
+            Deskripsi
+          </label>
           <textarea
             value={form.description}
             onChange={(e) => updateField("description", e.target.value)}
             rows={4}
             maxLength={2000}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-            placeholder="Deskripsi lengkap tentang toko Anda..."
+            placeholder="Deskripsi lengkap tentang toko Anda (minimal 50 karakter)..."
           />
+          <p
+            className={`mt-1 text-xs ${
+              form.description.length > 0 && form.description.length < 50
+                ? "text-amber-500"
+                : "text-gray-400"
+            }`}
+          >
+            {form.description.length} karakter (minimal 50 karakter)
+          </p>
         </div>
       </div>
 

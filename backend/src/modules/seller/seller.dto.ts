@@ -9,6 +9,8 @@ import {
   Min,
   Max,
   MaxLength,
+  MinLength,
+  ValidateIf,
 } from "class-validator";
 import { StoreDisplayMode } from "@prisma/client";
 
@@ -121,7 +123,12 @@ export class UpdateStoreSettingsDto {
   name?: string;
 
   @IsOptional()
+  @ValidateIf(
+    (o: { description?: string }) =>
+      typeof o.description === "string" && o.description.trim().length > 0,
+  )
   @IsString()
+  @MinLength(50, { message: "Deskripsi toko minimal 50 karakter" })
   @MaxLength(2000)
   description?: string;
 
