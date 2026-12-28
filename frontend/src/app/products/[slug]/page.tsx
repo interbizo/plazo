@@ -5,6 +5,7 @@ import { resolveImageUrl } from "@/lib/image-url";
 import { getMainSiteUrl } from "@/lib/domain";
 import {
   applySeoTitleTemplate,
+  buildMetaDescription,
   getProductSeoFallback,
   parseKeywords,
 } from "@/lib/metadata";
@@ -25,11 +26,6 @@ function stripHtml(input?: string): string {
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-function truncate(input: string, max: number): string {
-  if (input.length <= max) return input;
-  return `${input.slice(0, max - 1).trimEnd()}…`;
 }
 
 /** Gabung & dedupe daftar keyword SEO dari produk, kategori, dan fallback global. */
@@ -79,9 +75,8 @@ export async function generateMetadata({
   const plainDescription = stripHtml(product.description);
   const description =
     product.metaDescription?.trim() ||
-    (plainDescription
-      ? truncate(plainDescription, MAX_DESCRIPTION_LENGTH)
-      : `Beli ${product.name} di Plazo Marketplace.`);
+    buildMetaDescription(plainDescription, MAX_DESCRIPTION_LENGTH) ||
+    `Beli ${product.name} di Plazo Marketplace.`;
 
   // Hierarki judul: metaTitle produk -> template SEO Global Super Admin -> nama produk.
   const seoFallback = await getProductSeoFallback();
@@ -115,7 +110,9 @@ export async function generateMetadata({
       canonical: url,
     },
     openGraph: {
-      type: "website",
+      // og:type "product" (namespace products ogp.me) valid di HTML, tetapi
+      // belum termasuk pada union tipe bawaan Next.js sehingga di-cast.
+      type: "product" as unknown as "website",
       title,
       description,
       url,

@@ -279,7 +279,7 @@ export class ShippingService {
     return (
       process.env.RAJAONGKIR_DEFAULT_COURIERS ||
       process.env.RAJAONGKIR_DEFAULT_COURIER ||
-      "jne:jnt:sicepat:anteraja:pos:tiki"
+      "jne:jnt:sicepat:anteraja:pos:tiki:ninja:idexpress"
     );
   }
 

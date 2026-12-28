@@ -163,11 +163,16 @@ export class PublicMarketplaceService {
 
   /**
    * Resolve hak akses "Beli via WhatsApp" dari paket langganan tenant.
-   * Mengembalikan false bila konfigurasi paket tidak ditemukan.
+   * Bernilai true HANYA jika paket langganan mengaktifkan fitur Tombol Beli
+   * WhatsApp (`canWhatsappCheckout` pada SubscriptionPlanConfig) DAN nomor
+   * WhatsApp toko terisi. Dipakai sebagai syarat tampilnya tombol checkout
+   * WhatsApp di halaman detail produk/jasa publik.
    */
   private async resolveWhatsappCheckout(
     plan: SubscriptionPlan,
+    contactWhatsapp?: string | null,
   ): Promise<boolean> {
+    if (!contactWhatsapp) return false;
     try {
       const features = await this.subscriptionFeatures.getPlanFeatures(plan);
       return features.canWhatsappCheckout === true;
@@ -1780,8 +1785,9 @@ export class PublicMarketplaceService {
         ...normalizedProduct,
         tenant: {
           ...normalizedProduct.tenant,
-          canWhatsappCheckout: await this.resolveWhatsappCheckout(
+          canCheckoutWhatsapp: await this.resolveWhatsappCheckout(
             normalizedProduct.tenant.subscriptionPlan,
+            normalizedProduct.tenant.contactWhatsapp,
           ),
         },
         averageRating: Math.round((reviewStats._avg.rating || 0) * 10) / 10,
@@ -1869,6 +1875,13 @@ export class PublicMarketplaceService {
     const [serviceWithStats] = await this.attachServiceStats([{
       ...service,
       faq: parsedFaq,
+      tenant: {
+        ...service.tenant,
+        canCheckoutWhatsapp: await this.resolveWhatsappCheckout(
+          service.tenant.subscriptionPlan,
+          service.tenant.contactWhatsapp,
+        ),
+      },
     }]);
 
     return {
@@ -1983,8 +1996,9 @@ export class PublicMarketplaceService {
         ...normalizedProduct,
         tenant: {
           ...normalizedProduct.tenant,
-          canWhatsappCheckout: await this.resolveWhatsappCheckout(
+          canCheckoutWhatsapp: await this.resolveWhatsappCheckout(
             normalizedProduct.tenant.subscriptionPlan,
+            normalizedProduct.tenant.contactWhatsapp,
           ),
         },
         averageRating: Math.round((reviewStats._avg.rating || 0) * 10) / 10,
@@ -2176,6 +2190,13 @@ export class PublicMarketplaceService {
     const [serviceWithStats] = await this.attachServiceStats([{
       ...service,
       faq: parsedFaq,
+      tenant: {
+        ...service.tenant,
+        canCheckoutWhatsapp: await this.resolveWhatsappCheckout(
+          service.tenant.subscriptionPlan,
+          service.tenant.contactWhatsapp,
+        ),
+      },
     }]);
     
     return {

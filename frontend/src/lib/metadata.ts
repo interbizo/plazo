@@ -66,6 +66,61 @@ export function parseKeywords(raw?: string): string[] | undefined {
   return keywords.length > 0 ? keywords : undefined;
 }
 
+/**
+ * Bersihkan deskripsi mentah menjadi teks meta yang rapi:
+ * 1) hapus tag HTML & decode entitas umum,
+ * 2) rapikan spasi berlebih (baris baru, tab, spasi ganda),
+ * 3) buang kalimat yang berulang (case-insensitive),
+ * 4) potong pada batas kata maksimal `maxLength` karakter ("..." bila terpotong).
+ */
+export function buildMetaDescription(
+  raw?: string | null,
+  maxLength = 160,
+): string {
+  const cleaned = cleanDescriptionText(raw);
+  if (!cleaned) return "";
+  return truncateAtWord(cleaned, maxLength);
+}
+
+function cleanDescriptionText(raw?: string | null): string {
+  if (!raw) return "";
+  const text = raw
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return "";
+
+  const sentences = text
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const sentence of sentences) {
+    const key = sentence.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(sentence);
+  }
+  return unique.join(" ").trim();
+}
+
+function truncateAtWord(input: string, maxLength: number): string {
+  if (input.length <= maxLength) return input;
+  const sliced = input.slice(0, maxLength - 3);
+  const lastSpace = sliced.lastIndexOf(" ");
+  // Potong di batas kata bila tetap menyisakan porsi mayoritas teks.
+  const safe =
+    lastSpace > maxLength * 0.6 ? sliced.slice(0, lastSpace) : sliced;
+  return `${safe.trimEnd()}...`;
+}
+
 /** Template default judul produk bila SEO Global belum diatur Super Admin. */
 export const DEFAULT_PRODUCT_TITLE_TEMPLATE =
   "{{productName}} - {{storeName}} | Plazo";

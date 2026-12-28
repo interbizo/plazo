@@ -45,6 +45,7 @@ interface ServiceTenant {
   logo?: string;
   isVerified?: boolean;
   contactWhatsapp?: string;
+  canCheckoutWhatsapp?: boolean;
   subscriptionPlan?: string;
   owner?: { id: string };
 }
@@ -160,10 +161,7 @@ export default function StoreServiceDetailClient({
     }
     return images;
   })();
-  const canShowWhatsapp =
-    !!tenant?.contactWhatsapp &&
-    !!tenant.subscriptionPlan &&
-    tenant.subscriptionPlan !== "FREE";
+  const canShowWhatsapp = tenant?.canCheckoutWhatsapp === true;
   const selectedPrice = selectedPackage?.price ?? service.basePrice;
   const buyerName = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
   const whatsappHref = canShowWhatsapp

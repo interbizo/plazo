@@ -740,8 +740,12 @@ export default function CreateProductPage() {
               value={form.metaTitle}
               maxLength={70}
               onChange={(e) => setForm({ ...form, metaTitle: e.target.value })}
-              placeholder="Jika dikosongkan, diambil dari nama produk"
+              placeholder="Contoh: Jual Gaun One Piece Biru Musim Panas - Bahan Adem | Nama Toko"
             />
+            <p className="mt-1 text-xs text-gray-400">
+              Tulis judul deskriptif yang memuat nama produk &amp; keunggulan
+              utamanya, bukan deretan kata kunci yang dipisah koma.
+            </p>
             <p className="mt-1 text-right text-xs text-gray-400">
               {form.metaTitle.length}/70
             </p>

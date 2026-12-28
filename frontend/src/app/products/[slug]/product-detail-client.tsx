@@ -45,7 +45,7 @@ export interface ProductTenant {
   logo?: string;
   isVerified?: boolean;
   contactWhatsapp?: string;
-  canWhatsappCheckout?: boolean;
+  canCheckoutWhatsapp?: boolean;
   subscriptionPlan?: string;
   owner?: {
     id: string;
@@ -188,7 +188,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
     ? activeVariants.reduce((total, variant) => total + (variant.stock || 0), 0)
     : product.stock;
   const selectedVariantLabel = formatVariantLabel(selectedVariant);
-  const canShowWhatsapp = !!tenant?.contactWhatsapp && tenant?.canWhatsappCheckout === true;
+  const canShowWhatsapp = tenant?.canCheckoutWhatsapp === true;
   const selectedPrice = selectedVariant?.price ?? product.price;
   const buyerName = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
   const buyerAddress = user?.address?.trim() || "";

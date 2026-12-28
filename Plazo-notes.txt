@@ -1,0 +1,56 @@
+Plazo
+
+Plazo-database : ssh root@116.212.74.91 Plazo#2026
+plazo-production: ssh root@202.155.19.79 Plazo_2026
+
+
+https://plazo.id/admin/subscriptions - tambahkan section grafik pembelian paket tiap bulan - export excel - revenue, sales, health, Kesehatan platform
+
+Pengujian dilakukan dengan membandingkan jumlah toko pada Dashboard Admin dengan daftar toko di menu Toko/Tenant.
+
+Hasil pada Dashboard menunjukkan:
+1. Free: 1 toko.
+2. Basic: 1 toko.
+3. Professional: 1 toko.
+4. Enterprise: 0 toko.
+
+Sementara itu, halaman Toko/Tenant menampilkan 4 toko:
+1. Lakoni Agency Software — Basic.
+2. Raka Content Works — Free.
+3. Bima Tech Lab — Professional.
+4. Naya Studio — Premium.
+
+Dari hasil perbandingan, Dashboard menampilkan total 3 toko, sedangkan daftar Tenant menampilkan total 4 toko.
+
+Terdapat perbedaan jumlah sebanyak 1 toko, yaitu Naya Studio yang menggunakan paket Premium dan belum terlihat dalam perhitungan widget Dashboard.
+
+
+Pengujian dilakukan menggunakan browser InPrivate tanpa login ke Plazo.
+
+Kolom pencarian dibiarkan kosong, kemudian tombol "Cari" diklik.
+
+Namun, website tidak menampilkan pesan peringatan untuk meminta pengguna memasukkan kata kunci. Website justru mengarahkan pengguna ke halaman login.
+
+Dengan demikian, validasi pencarian ketika kolom kosong belum dapat diperiksa karena pengguna diarahkan ke halaman login terlebih dahulu.
+- Limit Pencairan Affiliate min. 100rb
+- Tanggal 15 tiap bulan
+
+- cek halaman https://plazo.id/seller/dashboard/store, ada error alert 
+Deskripsi minimal 300 karakter untuk SEO yang baik. Limit teks SEO tidak sesuai, limit field (70) dan pesan error tidak sinkiron (300)
+- Meta Title
+0/70
+Judul yang tampil di hasil pencarian
+Meta Description
+0/160
+Deskripsi singkat yang tampil di hasil pencarian
+
+-layer notf terpotong, bebrap acard keluar layer, masih ada space kosong d kanan kiri dashboard, jharusny notif munculny k arah dalam , ukan luas
+
+
+- Gagal menyimpan Hero landing page
+- Testimoni gagal disimpan
+- Keunggulan gagal disimpan
+
+===
+Penambahan arahan untuk save dan install (jika dibuka dari chrome)
+panduan pengguaan navigasi tour
