@@ -110,9 +110,7 @@ export async function generateMetadata({
       canonical: url,
     },
     openGraph: {
-      // og:type "product" (namespace products ogp.me) valid di HTML, tetapi
-      // belum termasuk pada union tipe bawaan Next.js sehingga di-cast.
-      type: "product" as unknown as "website",
+      type: "website",
       title,
       description,
       url,
